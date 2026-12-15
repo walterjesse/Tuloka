@@ -1,0 +1,20 @@
+Tuloka
+Copyright 2026 Tuloka
+
+This product is a modified fork of TeleDrive
+(https://github.com/Mahmud0808/TeleDrive), Copyright Mahmud0808,
+licensed under the Apache License, Version 2.0.
+
+Tuloka is an independent project and is not affiliated with, endorsed by,
+or sponsored by the TeleDrive authors, Telegram, or any of their affiliates.
+
+Modifications made in this fork, relative to the upstream project:
+  - Renamed the application, package namespace and desktop bundle
+    (com.drdisagree.teledrive -> app.tuloka) and replaced branding assets
+    and user-visible product strings.
+  - Reset the version series to 1.0.0 and assigned new Windows installer
+    upgrade identifiers so this build installs independently of TeleDrive.
+  - Room schema exports are carried over unchanged from the upstream
+    database history to preserve upgrade paths.
+
+The full text of the Apache License, Version 2.0 is in the LICENSE file.

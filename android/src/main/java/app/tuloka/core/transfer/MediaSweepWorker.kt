@@ -1,0 +1,54 @@
+package app.tuloka.core.transfer
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import app.tuloka.core.common.AppResult
+import app.tuloka.core.common.SafeLog
+import app.tuloka.core.telegram.TelegramAuthState
+import app.tuloka.domain.model.BackupTrigger
+import app.tuloka.domain.repository.BackupRepository
+import app.tuloka.domain.repository.SettingsRepository
+import app.tuloka.domain.repository.TelegramAuthRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
+
+/**
+ * The system batches media trigger jobs and can drop a replaced one, so this hourly sweep also
+ * re-arms the trigger.
+ */
+class MediaSweepWorker(
+    appContext: Context,
+    params: WorkerParameters,
+    private val backupRepository: BackupRepository,
+    private val telegramAuthRepository: TelegramAuthRepository,
+    private val settingsRepository: SettingsRepository,
+    private val mediaTriggerScheduler: MediaTriggerScheduler
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val prefs = settingsRepository.preferences.first()
+        if (!prefs.autoBackupEnabled) return Result.success()
+
+        if (prefs.instantBackupEnabled) mediaTriggerScheduler.schedule()
+
+        val started = telegramAuthRepository.startFromStoredCredentials()
+        if (started is AppResult.Failure || started.getOrNull() != true) return Result.success()
+
+        val ready = withTimeoutOrNull(AUTH_TIMEOUT_MS.milliseconds) {
+            telegramAuthRepository.authState.first { it == TelegramAuthState.Ready }
+        } != null
+        if (!ready) return Result.retry()
+
+        backupRepository.startBackup(BackupTrigger.AUTOMATIC)
+        SafeLog.d(TAG, "Hourly backup sweep finished")
+        return Result.success()
+    }
+
+    companion object {
+        private const val TAG = "MediaSweepWorker"
+        private const val AUTH_TIMEOUT_MS = 45_000L
+        const val UNIQUE_NAME = "media_sweep"
+    }
+}
