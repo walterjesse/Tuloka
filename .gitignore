@@ -9,3 +9,8 @@ build/
 .cxx
 local.properties
 .kotlin
+
+# Release signing - never commit
+*.jks
+*.keystore
+keystore.properties
