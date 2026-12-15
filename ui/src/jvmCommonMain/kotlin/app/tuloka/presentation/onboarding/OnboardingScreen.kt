@@ -74,6 +74,7 @@ fun OnboardingScreen(
             Spacer(Modifier.height(20.dp))
             StepHeader(
                 step = state.step,
+                includeCredentials = state.manualCredentials,
                 modifier = Modifier.padding(horizontal = PAGE_PADDING)
             )
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
@@ -108,7 +109,12 @@ fun OnboardingScreen(
                             label = stringResource(Res.string.onboarding_step)
                         ) { step ->
                             when (step) {
-                                OnboardingStep.WELCOME -> WelcomeStep(onContinue = viewModel::start)
+                                OnboardingStep.WELCOME -> WelcomeStep(
+                                    working = state.working,
+                                    error = state.error,
+                                    onContinue = viewModel::start,
+                                    onUseOwnKeys = viewModel::useOwnKeys
+                                )
                                 OnboardingStep.API_CREDENTIALS -> CredentialsStep(
                                     working = state.working,
                                     error = state.error,

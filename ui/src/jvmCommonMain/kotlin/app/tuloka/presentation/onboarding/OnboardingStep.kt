@@ -18,11 +18,12 @@ enum class OnboardingStep {
 
     companion object {
         fun counted(
+            includeCredentials: Boolean = true,
             includePermissions: Boolean,
             includeBackup: Boolean
         ): List<OnboardingStep> = buildList {
             add(WELCOME)
-            add(API_CREDENTIALS)
+            if (includeCredentials) add(API_CREDENTIALS)
             add(PHONE)
             add(CODE)
             if (includePermissions) add(PERMISSIONS)

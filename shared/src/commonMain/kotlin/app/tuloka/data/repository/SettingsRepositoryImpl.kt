@@ -71,6 +71,8 @@ class SettingsRepositoryImpl(
         return UserPreferences(
             onboardingComplete = this[PreferenceKeys.ONBOARDING_COMPLETE]
                 ?: defaults.onboardingComplete,
+            firstBackupCelebrated = this[PreferenceKeys.FIRST_BACKUP_CELEBRATED]
+                ?: defaults.firstBackupCelebrated,
             storageChatId = this[PreferenceKeys.STORAGE_CHAT_ID],
             autoBackupEnabled = this[PreferenceKeys.AUTO_BACKUP_ENABLED]
                 ?: defaults.autoBackupEnabled,
@@ -202,6 +204,7 @@ class SettingsRepositoryImpl(
 
     private fun androidx.datastore.preferences.core.MutablePreferences.write(prefs: UserPreferences) {
         this[PreferenceKeys.ONBOARDING_COMPLETE] = prefs.onboardingComplete
+        this[PreferenceKeys.FIRST_BACKUP_CELEBRATED] = prefs.firstBackupCelebrated
         prefs.storageChatId?.let { this[PreferenceKeys.STORAGE_CHAT_ID] = it }
             ?: remove(PreferenceKeys.STORAGE_CHAT_ID)
         this[PreferenceKeys.AUTO_BACKUP_ENABLED] = prefs.autoBackupEnabled

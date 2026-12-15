@@ -38,5 +38,8 @@ data class HomeUiState(
     val activeChannel: DriveChannel? = null,
     val storage: List<StorageSlice> = emptyList(),
     val autoBackupEnabled: Boolean = false,
-    val lastBackupAt: Long? = null
+    val lastBackupAt: Long? = null,
+    val showFirstBackupCelebration: Boolean = false,
+    val firstBackupBytes: Long = 0,
+    val firstBackupFiles: Int = 0
 )

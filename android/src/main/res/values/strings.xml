@@ -68,4 +68,10 @@
     <string name="notification_channel_streaming_desc">Shows while a video plays in another app</string>
     <string name="notification_uploading_many">Uploading %1$d of %2$d files</string>
     <string name="notification_uploading_one">Uploading a file</string>
+    <string name="notification_channel_reminders">Backup reminders</string>
+    <string name="notification_channel_reminders_desc">Alerts when a backup stops and the weekly recap</string>
+    <string name="notification_backup_stopped_title">Backup stopped</string>
+    <string name="notification_backup_stopped_message">Last backup was %1$s. Tap to fix it.</string>
+    <string name="notification_digest_title">Weekly backup recap</string>
+    <string name="notification_digest_message">%1$d files backed up this week · %2$s safe in your Loka</string>
 </resources>

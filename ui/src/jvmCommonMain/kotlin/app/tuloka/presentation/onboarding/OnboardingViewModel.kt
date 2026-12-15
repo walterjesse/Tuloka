@@ -4,11 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tuloka.core.common.AppError
 import app.tuloka.core.common.AppResult
+import app.tuloka.core.telegram.BundledTelegramKeys
 import app.tuloka.core.telegram.CodeDeliveryChannel
 import app.tuloka.core.telegram.TelegramAuthState
 import app.tuloka.core.telegram.TelegramCredentials
 import app.tuloka.core.transfer.MaintenanceScheduler
+import app.tuloka.domain.model.BackupTrigger
 import app.tuloka.domain.model.Country
+import app.tuloka.domain.repository.BackupRepository
 import app.tuloka.domain.repository.ChannelRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.SyncRepository
@@ -39,12 +42,14 @@ class OnboardingViewModel(
     private val syncRepository: SyncRepository,
     private val maintenanceScheduler: MaintenanceScheduler,
     private val channelRepository: ChannelRepository,
+    private val backupRepository: BackupRepository,
     private val standardFolderPaths: StandardFolderPaths,
     private val platformCapabilities: PlatformCapabilities
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         OnboardingUiState(
+            manualCredentials = BundledTelegramKeys.all.isEmpty(),
             backupConditionsAvailable = platformCapabilities.supportsBackupConditions
         )
     )
@@ -61,8 +66,14 @@ class OnboardingViewModel(
             when (state) {
                 // Falling back from a QR wait means the token died, so the cached link is dropped.
                 is TelegramAuthState.WaitingForPhoneNumber -> when {
-                    current.step == OnboardingStep.API_CREDENTIALS && current.working ->
-                        current.copy(step = OnboardingStep.PHONE, working = false, error = null)
+                    current.working && (current.step == OnboardingStep.API_CREDENTIALS ||
+                        current.step == OnboardingStep.WELCOME) ->
+                        current.copy(
+                            step = OnboardingStep.PHONE,
+                            working = false,
+                            error = null,
+                            manualCredentials = false
+                        )
 
                     current.qrLink != null -> current.copy(working = false, qrLink = null)
                     else -> current
@@ -141,8 +152,66 @@ class OnboardingViewModel(
         }
     }
 
+    /**
+     * Bundled app credentials skip the my.telegram.org detour entirely: tapping Get started
+     * signs the client in and lands on the phone step. The keys are tried in fallback order,
+     * and if none are bundled (or all are rejected) the manual step still exists.
+     */
     fun start() {
-        _uiState.update { it.copy(step = OnboardingStep.API_CREDENTIALS, error = null) }
+        if (_uiState.value.working) return
+        val keys = BundledTelegramKeys.all
+        if (keys.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    step = OnboardingStep.API_CREDENTIALS,
+                    manualCredentials = true,
+                    error = null
+                )
+            }
+            return
+        }
+        _uiState.update { it.copy(working = true, error = null) }
+        viewModelScope.launch {
+            var failure: AppError? = null
+            for (key in keys) {
+                when (val result = telegramAuthRepository.configure(key)) {
+                    is AppResult.Success -> {
+                        onAuthStateChanged(telegramAuthRepository.authState.value)
+                        return@launch
+                    }
+
+                    is AppResult.Failure -> {
+                        failure = result.error
+                        if (result.error != AppError.InvalidApiCredentials) break
+                    }
+                }
+            }
+            val error = failure
+            _uiState.update { current ->
+                if (error == AppError.InvalidApiCredentials) {
+                    current.copy(
+                        step = OnboardingStep.API_CREDENTIALS,
+                        manualCredentials = true,
+                        working = false,
+                        error = error.toUiText()
+                    )
+                } else {
+                    current.copy(working = false, error = error?.toUiText())
+                }
+            }
+        }
+    }
+
+    /** Escape hatch on the welcome screen for people who want their own my.telegram.org keys. */
+    fun useOwnKeys() {
+        if (_uiState.value.working) return
+        _uiState.update {
+            it.copy(
+                step = OnboardingStep.API_CREDENTIALS,
+                manualCredentials = true,
+                error = null
+            )
+        }
     }
 
     fun submitCredentials(apiIdText: String, apiHash: String) {
@@ -390,6 +459,11 @@ class OnboardingViewModel(
             channelRepository.refresh()
             settingsRepository.preferences.first().storageChatId?.let { chatId ->
                 channelRepository.setBackupFolders(chatId, folders)
+                // The first backup starts right here, so a new user sees files leave the
+                // phone before they can drift away. Failures are left to the workers.
+                if (state.autoBackupEnabled && folders.isNotEmpty()) {
+                    backupRepository.startBackup(BackupTrigger.MANUAL)
+                }
             }
             _uiState.update { it.copy(step = OnboardingStep.DONE, finishing = false) }
         }

@@ -9,6 +9,8 @@ import app.tuloka.domain.model.DriveChannel
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.WELCOME,
     val working: Boolean = false,
+    /** True when the user is entering their own my.telegram.org keys. */
+    val manualCredentials: Boolean = false,
     val error: UiText? = null,
     val codePhoneNumber: String = "",
     val codeChannel: CodeDeliveryChannel = CodeDeliveryChannel.TELEGRAM_APP,

@@ -2,6 +2,7 @@ package app.tuloka.domain.model
 
 data class UserPreferences(
     val onboardingComplete: Boolean = false,
+    val firstBackupCelebrated: Boolean = false,
     val storageChatId: Long? = null,
 
     val autoBackupEnabled: Boolean = false,

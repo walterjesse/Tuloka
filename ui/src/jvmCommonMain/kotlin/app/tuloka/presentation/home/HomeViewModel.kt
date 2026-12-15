@@ -170,7 +170,8 @@ class HomeViewModel(
                 prefs.showArchivedFiles,
                 prefs.showHiddenFiles,
                 prefs.showRecentFiles,
-                BackupGate.hold(prefs, network, charging)
+                BackupGate.hold(prefs, network, charging),
+                prefs
             )
         }
     ) { countsWithStorage, recents, favorites, transferState, misc ->
@@ -208,7 +209,15 @@ class HomeViewModel(
             transferProgress = progress,
             failedTransferCount = failedTransfers,
             offlineBytes = counts.offlineBytes,
-            backupHold = misc.backupHold
+            backupHold = misc.backupHold,
+            showFirstBackupCelebration = !misc.prefs.firstBackupCelebrated &&
+                misc.prefs.onboardingComplete &&
+                counts.backedUp > 0 &&
+                counts.pending == 0 &&
+                session == null &&
+                !syncing,
+            firstBackupBytes = counts.remoteBytes,
+            firstBackupFiles = counts.backedUp
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -299,6 +308,12 @@ class HomeViewModel(
 
     fun cancelBackup(sessionId: String) {
         viewModelScope.launch { backupRepository.cancelBackup(sessionId) }
+    }
+
+    fun dismissFirstBackupCelebration() {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(firstBackupCelebrated = true) }
+        }
     }
 
     fun lockNow() = appLockManager.lockNow()

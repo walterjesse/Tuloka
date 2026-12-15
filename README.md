@@ -30,8 +30,9 @@ and never sends your files anywhere else.
 ## Requirements
 
 - Android 8.0 (API 26)+, or Windows 10+, Linux x86_64, macOS on Apple Silicon
-- Your own Telegram API credentials (free at
-  [my.telegram.org](https://my.telegram.org) → *API development tools*)
+- A Telegram account. Tuloka ships with its own app credentials, so there is
+  nothing to register on my.telegram.org; *Use my own API keys* on the welcome
+  screen still accepts your own keys if you prefer.
 
 ## Build
 
@@ -47,6 +48,11 @@ and never sends your files anywhere else.
 
 The Gradle wrapper fetches Gradle 9.7.0 itself. VLC natives for the desktop
 media player are downloaded by the build on Windows and macOS.
+
+Bundled Telegram app credentials are read from an untracked `keys.properties`
+at the repository root (`key.1.id`, `key.1.hash`, optional `key.2`... for
+fallback). Without that file the build still works and onboarding asks for
+manual API keys instead.
 
 ## Layout
 

@@ -31,6 +31,15 @@ interface BackupDao {
     @Query("SELECT MAX(backedUpAt) FROM backup_records WHERE chatId IS :chatId")
     fun observeLastBackupAt(chatId: Long?): Flow<Long?>
 
+    @Query("SELECT MAX(backedUpAt) FROM backup_records")
+    suspend fun lastBackedUpAt(): Long?
+
+    @Query("SELECT COUNT(*) FROM backup_records WHERE backedUpAt >= :since")
+    suspend fun countBackedUpSince(since: Long): Int
+
+    @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM backup_records WHERE backedUpAt >= :since")
+    suspend fun bytesBackedUpSince(since: Long): Long
+
     @Query("SELECT * FROM backup_sessions WHERE status IN ('RUNNING', 'PAUSED') ORDER BY startedAt DESC LIMIT 1")
     suspend fun activeSession(): BackupSessionEntity?
 

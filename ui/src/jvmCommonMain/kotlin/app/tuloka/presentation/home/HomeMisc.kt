@@ -6,6 +6,7 @@ import app.tuloka.core.telegram.TelegramConnectionState
 import app.tuloka.domain.model.BackupHold
 import app.tuloka.domain.model.BackupSession
 import app.tuloka.domain.model.DriveChannel
+import app.tuloka.domain.model.UserPreferences
 
 internal data class HomeMisc(
     val syncing: Boolean,
@@ -19,5 +20,6 @@ internal data class HomeMisc(
     val showArchivedSection: Boolean,
     val showHiddenSection: Boolean,
     val showRecentSection: Boolean,
-    val backupHold: BackupHold?
+    val backupHold: BackupHold?,
+    val prefs: UserPreferences
 )

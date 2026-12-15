@@ -180,6 +180,9 @@
     <string name="onboarding_continue_without">Continue without it</string>
     <string name="onboarding_files_live_own_private">Your files live in your own private Telegram channel. Your account, your storage, your control.</string>
     <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_use_own_api_keys">Use my own API keys</string>
+    <string name="onboarding_finish_setup">Finish setup</string>
+    <string name="onboarding_finishing_setup">Starting your first backup…</string>
     <string name="onboarding_got">Got it</string>
     <string name="onboarding_opening">Opening</string>
     <string name="onboarding_sign">Sign in</string>
@@ -313,6 +316,9 @@
     <string name="home_sync_now">Sync now</string>
     <string name="home_section_favorites">Favorites</string>
     <string name="home_see_all">See all</string>
+    <string name="home_first_backup_title">Your first backup is done</string>
+    <string name="home_first_backup_message">%1$s is now safe in your Loka · %2$d files backed up</string>
+    <string name="home_first_backup_dismiss">Great</string>
     <string name="home_section_recent">Recent</string>
     <string name="home_section_storage">Storage</string>
     <plurals name="home_session_progress">

@@ -82,6 +82,24 @@ class WorkMaintenanceScheduler(
             workManager.cancelUniqueWork(ScheduledBackupWorker.UNIQUE_NAME)
         }
 
+        if (backupEnabled) {
+            workManager.enqueueUniquePeriodicWork(
+                BackupHealthWorker.UNIQUE_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<BackupHealthWorker>(12, TimeUnit.HOURS).build()
+            )
+            workManager.enqueueUniquePeriodicWork(
+                WeeklyDigestWorker.UNIQUE_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<WeeklyDigestWorker>(7, TimeUnit.DAYS)
+                    .setInitialDelay(7, TimeUnit.DAYS)
+                    .build()
+            )
+        } else {
+            workManager.cancelUniqueWork(BackupHealthWorker.UNIQUE_NAME)
+            workManager.cancelUniqueWork(WeeklyDigestWorker.UNIQUE_NAME)
+        }
+
         scheduleUpdateCheck(updateChecks)
 
         workManager.enqueueUniquePeriodicWork(

@@ -23,9 +23,14 @@ import app.tuloka.presentation.onboarding.OnboardingStep
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun StepHeader(step: OnboardingStep, modifier: Modifier = Modifier) {
+internal fun StepHeader(
+    step: OnboardingStep,
+    includeCredentials: Boolean,
+    modifier: Modifier = Modifier
+) {
     val capabilities = LocalPlatformCapabilities.current
     val counted = OnboardingStep.counted(
+        includeCredentials = includeCredentials,
         includePermissions = capabilities.requiresPermissions,
         includeBackup = capabilities.supportsAutoBackup
     )

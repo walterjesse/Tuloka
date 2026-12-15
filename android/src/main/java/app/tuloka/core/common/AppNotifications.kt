@@ -51,6 +51,47 @@ class AppNotifications(
     }
 
     @SuppressLint("MissingPermission")
+    fun notifyBackupStopped(age: String) {
+        if (!hasPermission()) return
+        val message = context.getString(R.string.notification_backup_stopped_message, age)
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_backup_stopped_title))
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(screenIntent(DESTINATION_BACKUP, REQUEST_BACKUP_STOPPED))
+            .setAutoCancel(true)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(NOTIFICATION_ID_BACKUP_STOPPED, notification)
+        }
+    }
+
+    fun cancelBackupStopped() {
+        runCatching {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_BACKUP_STOPPED)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun notifyWeeklyDigest(files: Int, size: String) {
+        if (!hasPermission()) return
+        val message = context.getString(R.string.notification_digest_message, files, size)
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_digest_title))
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(screenIntent(DESTINATION_BACKUP, REQUEST_DIGEST))
+            .setAutoCancel(true)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_DIGEST, notification)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
     fun notifyUpdate(title: String, message: String, version: String) {
         if (!hasPermission()) return
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
@@ -138,6 +179,15 @@ class AppNotifications(
         )
         manager.createNotificationChannel(
             NotificationChannel(
+                CHANNEL_REMINDERS,
+                context.getString(R.string.notification_channel_reminders),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = context.getString(R.string.notification_channel_reminders_desc)
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
                 CHANNEL_FAILURES,
                 context.getString(R.string.notification_channel_failures),
                 NotificationManager.IMPORTANCE_DEFAULT
@@ -153,16 +203,20 @@ class AppNotifications(
         const val DESTINATION_FILES = NotificationDestinations.FILES
         const val DESTINATION_NOTE = NotificationDestinations.NOTE
         const val DESTINATION_UPDATE = NotificationDestinations.UPDATE
+        const val DESTINATION_BACKUP = NotificationDestinations.BACKUP
         private const val REQUEST_FAILURE = 1
         private const val REQUEST_BACKUP = 2
         private const val REQUEST_QUEUE = 3
         private const val REQUEST_UPDATE = 4
         private const val REQUEST_SKIP = 5
+        private const val REQUEST_BACKUP_STOPPED = 6
+        private const val REQUEST_DIGEST = 7
         const val CHANNEL_TRANSFERS = "transfers"
         const val CHANNEL_BACKUP = "backup"
         const val CHANNEL_FAILURES = "failures"
         const val CHANNEL_UPDATES = "updates"
         const val CHANNEL_STREAMING = "streaming"
+        const val CHANNEL_REMINDERS = "reminders"
         const val NOTIFICATION_ID_TRANSFER_QUEUE = 1001
         const val NOTIFICATION_ID_BACKUP = 1002
         const val NOTIFICATION_ID_FAILURE = 1003
@@ -170,5 +224,7 @@ class AppNotifications(
         const val NOTIFICATION_ID_PUBLISH = 1005
         const val NOTIFICATION_ID_STREAM = 1006
         const val NOTIFICATION_ID_FREE_UP_SPACE = 1007
+        const val NOTIFICATION_ID_BACKUP_STOPPED = 1008
+        const val NOTIFICATION_ID_DIGEST = 1009
     }
 }

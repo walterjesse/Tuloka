@@ -17,6 +17,7 @@ class NotifyingBackupSessionTracker(
 ) : CountingBackupSessionTracker(transferDao, backupDao) {
 
     override suspend fun onSessionSettled(counts: BackupSessionCounts) {
+        appNotifications.cancelBackupStopped()
         if (!settingsRepository.preferences.first().backupNotifications) return
         appNotifications.notifyBackupResult(
             title = context.getString(R.string.notification_backup_complete),

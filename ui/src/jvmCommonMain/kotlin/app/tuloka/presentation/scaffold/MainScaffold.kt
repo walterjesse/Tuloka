@@ -63,6 +63,7 @@ import app.tuloka.presentation.navigation.AppNavHost
 import app.tuloka.presentation.navigation.BottomBarHeight
 import app.tuloka.presentation.navigation.LocalBottomBarHeight
 import app.tuloka.presentation.navigation.Route
+import app.tuloka.presentation.settings.SettingsSectionType
 import app.tuloka.presentation.navigation.TopLevelDestination
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -137,6 +138,8 @@ internal fun MainScaffold(
             )
 
             NotificationDestinations.UPDATE -> onUpdateRequested()
+            NotificationDestinations.BACKUP ->
+                navController.navigate(Route.SettingsSection(SettingsSectionType.BACKUP.name))
 
             else -> Unit
         }

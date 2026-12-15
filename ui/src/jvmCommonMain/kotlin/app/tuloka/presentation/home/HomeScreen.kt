@@ -81,6 +81,7 @@ import app.tuloka.presentation.components.keyboardCollection
 import app.tuloka.presentation.components.keyboardCollectionItem
 import app.tuloka.presentation.components.rememberKeyboardCollection
 import app.tuloka.presentation.home.components.BackupCard
+import app.tuloka.presentation.home.components.FirstBackupCard
 import app.tuloka.presentation.home.components.CollectionLinks
 import app.tuloka.presentation.home.components.PendingSyncCard
 import app.tuloka.presentation.home.components.SectionHeader
@@ -277,6 +278,17 @@ fun HomeScreen(
                                         viewModel.refreshPermissions()
                                     }
                                 }
+                            )
+                        }
+                    }
+                }
+                if (state.showFirstBackupCelebration) {
+                    item(key = "first-backup") {
+                        Column(Modifier.animateItem()) {
+                            FirstBackupCard(
+                                bytes = state.firstBackupBytes,
+                                files = state.firstBackupFiles,
+                                onDismiss = viewModel::dismissFirstBackupCelebration
                             )
                         }
                     }

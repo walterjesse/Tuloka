@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tuloka.resources.Res
 import app.tuloka.resources.backup
+import app.tuloka.resources.onboarding_finish_setup
+import app.tuloka.resources.onboarding_finishing_setup
 import app.tuloka.resources.onboarding_choose_what_back_change
 import app.tuloka.resources.onboarding_section_behavior
 import app.tuloka.resources.onboarding_section_folders
@@ -68,7 +70,11 @@ internal fun BackupSetupStep(
         }
         Spacer(Modifier.height(32.dp))
         BigButton(
-            label = if (finishing) "Syncing your drive…" else "Finish setup",
+            label = if (finishing) {
+                stringResource(Res.string.onboarding_finishing_setup)
+            } else {
+                stringResource(Res.string.onboarding_finish_setup)
+            },
             onClick = onFinish,
             enabled = !finishing,
             loading = finishing

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_reminders">Vikumbusho vya nakala rudufu</string>
+    <string name="notification_channel_reminders_desc">Tahadhari nakala rudufu inaposimama na muhtasari wa kila wiki</string>
+    <string name="notification_backup_stopped_title">Nakala rudufu imesimama</string>
+    <string name="notification_backup_stopped_message">Nakala rudufu ya mwisho ilikuwa %1$s. Gusa kurekebisha.</string>
+    <string name="notification_digest_title">Muhtasari wa nakala rudufu wa wiki</string>
+    <string name="notification_digest_message">Faili %1$d zimehifadhiwa nakala wiki hii · %2$s iko salama katika Loka yako</string>
+</resources>
