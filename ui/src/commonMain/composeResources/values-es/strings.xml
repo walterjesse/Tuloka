@@ -1097,6 +1097,7 @@
         <item>हिन्दी</item>
         <item>العربية</item>
         <item>فارسی</item>
+        <item>Kiswahili</item>
     </string-array>
     <string-array name="launcher_icon_labels">
         <item>Clásico</item>

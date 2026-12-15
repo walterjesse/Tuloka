@@ -23,16 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tuloka.domain.model.AppLanguage
 import app.tuloka.domain.model.AppTheme
-import app.tuloka.domain.model.LauncherIcon
 import app.tuloka.domain.model.LayoutDensity
 import app.tuloka.domain.model.ThemeColor
 import app.tuloka.domain.model.ThemeStyle
 import app.tuloka.domain.model.ViewMode
 import app.tuloka.presentation.components.ChoiceDialog
 import app.tuloka.presentation.components.glass.liquidGlassSupported
-import app.tuloka.presentation.platform.LocalLauncherIconOptions
 import app.tuloka.presentation.platform.LocalPlatformCapabilities
-import app.tuloka.presentation.settings.LauncherIconPicker
 import app.tuloka.presentation.settings.SettingsClickRow
 import app.tuloka.presentation.settings.SettingsGroup
 import app.tuloka.presentation.settings.SettingsSliderRow
@@ -42,8 +39,6 @@ import app.tuloka.presentation.settings.SettingsViewModel
 import app.tuloka.presentation.settings.ThemeColorPicker
 import app.tuloka.resources.Res
 import app.tuloka.resources.language_labels
-import app.tuloka.resources.launcher_icon_labels
-import app.tuloka.resources.settings_app_icon
 import app.tuloka.resources.settings_archived_shortcut
 import app.tuloka.resources.settings_color_style
 import app.tuloka.resources.settings_color_style_system
@@ -89,8 +84,6 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
     val capabilities = LocalPlatformCapabilities.current
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
-    val iconOptions = LocalLauncherIconOptions.current
-    val iconLabels = LauncherIcon.entries.zip(stringArrayResource(Res.array.launcher_icon_labels)).toMap()
     var showStyleDialog by remember { mutableStateOf(false) }
     val colorLabels = ThemeColor.entries.zip(stringArrayResource(Res.array.theme_color_labels)).toMap()
     val styleLabels = ThemeStyle.entries.zip(stringArrayResource(Res.array.theme_style_labels))
@@ -151,18 +144,6 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
                 subtitle = languageLabels.getOrNull(prefs.language.ordinal).orEmpty(),
                 onClick = { showLanguageDialog = true }
             )
-        }
-    }
-    if (iconOptions != null) {
-        SettingsGroup(stringResource(Res.string.settings_app_icon)) {
-            add {
-                LauncherIconPicker(
-                    options = iconOptions,
-                    labels = iconLabels,
-                    selected = prefs.launcherIcon,
-                    onSelect = { choice -> viewModel.update { it.copy(launcherIcon = choice) } }
-                )
-            }
         }
     }
     SettingsGroup(stringResource(Res.string.settings_group_colors)) {
