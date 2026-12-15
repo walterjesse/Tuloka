@@ -1,0 +1,194 @@
+﻿Diagnose log at 2026-12-15T08:41:53Z
+
+AppPath: C:\Program Files\Git\ucrt64\bin\git-credential-manager.exe
+InstallDir: C:\Program Files\Git\ucrt64\bin\
+Version: 3.1.0+5c25c980e233961639704b4201a1e0e0e8a32326
+
+------------
+Diagnostic: Environment
+Outcome: Success
+Log:
+OSType: Windows
+OSVersion: 10.0.22631.0
+Reading environment variables
+Variables:
+USERNAME=Administrator
+HOMEPATH=\Users\Administrator
+OPENCODE_EXPERIMENTAL_FILEWATCHER=true
+NUMBER_OF_PROCESSORS=8
+OPENCODE=1
+LC_CTYPE=C.UTF-8
+GIT_TRACE2_PARENT_NAME=diagnose
+PROCESSOR_ARCHITECTURE=AMD64
+TMPDIR=C:\Users\ADMINI~1\AppData\Local\Temp
+TERM=xterm-256color
+TMP=C:\Users\ADMINI~1\AppData\Local\Temp
+COMPUTERNAME=DESKTOP-UHLS283
+OPENCODE_CLIENT=desktop
+FPS_BROWSER_USER_PROFILE_STRING=Default
+DriverData=C:\Windows\System32\Drivers\DriverData
+ProgramFiles=C:\Program Files
+OneDrive=C:\Users\Administrator\OneDrive
+OS=Windows_NT
+USERDOMAIN=DESKTOP-UHLS283
+windir=C:\Windows
+LOCALAPPDATA=C:\Users\Administrator\AppData\Local
+CHROME_CRASHPAD_PIPE_NAME=\\.\pipe\crashpad_16024_KMBWBCQSTROBQILL
+OneDriveConsumer=C:\Users\Administrator\OneDrive
+PLINK_PROTOCOL=ssh
+PROCESSOR_LEVEL=6
+TEMP=C:\Users\ADMINI~1\AppData\Local\Temp
+OPENCODE_TERMINAL=1
+GIT_TRACE2_PARENT_SID=aaddd827-9b1c-48f1-a596-583fffb17663
+ProgramData=C:\ProgramData
+CommonProgramFiles=C:\Program Files\Common Files
+MSYSTEM=UCRT64
+ALLUSERSPROFILE=C:\ProgramData
+OPENCODE_SESSION_ID=ses_d880c166bffdK99BWTN3aybRU3
+AI_AGENT=opencode
+PATHEXT=.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC;.CPL
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 142 Stepping 12, GenuineIntel
+CommonProgramFiles(x86)=C:\Program Files (x86)\Common Files
+NO_PROXY=127.0.0.1,localhost,::1
+EFC_9576=1
+AGENT=1
+SystemRoot=C:\Windows
+LOGONSERVER=\\DESKTOP-UHLS283
+PROCESSOR_REVISION=8e0c
+SESSIONNAME=Console
+GIT_EXEC_PATH=C:/Program Files/Git/ucrt64/libexec/git-core
+PSModulePath=C:\Users\Administrator\Documents\WindowsPowerShell\Modules;C:\Program Files\WindowsPowerShell\Modules;C:\Windows\system32\WindowsPowerShell\v1.0\Modules
+APPDATA=C:\Users\Administrator\AppData\Roaming
+USERDOMAIN_ROAMINGPROFILE=DESKTOP-UHLS283
+ProgramFiles(x86)=C:\Program Files (x86)
+OPENCODE_EXPERIMENTAL_ICON_DISCOVERY=true
+FPS_BROWSER_APP_PROFILE_STRING=Internet Explorer
+Path=C:/Program Files/Git/ucrt64/libexec/git-core;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Users\Administrator\bin;C:\Program Files\BraveSoftware\Brave-Browser\Application;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Users\Administrator\AppData\Local\Microsoft\WindowsApps;;C:\Users\Administrator\.cache\opencode\bin\ripgrep\16.0.0-908cf313ccf7382f
+ComSpec=C:\Windows\system32\cmd.exe
+PUBLIC=C:\Users\Public
+USERPROFILE=C:\Users\Administrator
+HOMEDRIVE=C:
+CommonProgramW6432=C:\Program Files\Common Files
+SystemDrive=C:
+ProgramW6432=C:\Program Files
+ZES_ENABLE_SYSMAN=1
+HOME=C:\Users\Administrator
+------------
+Diagnostic: File system
+Outcome: Success
+Log:
+Temporary directory is 'C:\Users\Administrator\AppData\Local\Temp\'
+Checking basic file I/O
+Writing to temporary file 'C:\Users\Administrator\AppData\Local\Temp\81c84bf6a65580a17f9d3a7b'
+Reading from temporary file 'C:\Users\Administrator\AppData\Local\Temp\81c84bf6a65580a17f9d3a7b'
+Deleting temporary file 'C:\Users\Administrator\AppData\Local\Temp\81c84bf6a65580a17f9d3a7b'
+Testing IFileSystem instance
+UserHomePath: C:\Users\Administrator
+UserDataDirectoryPath: C:\Users\Administrator\.gcm
+GetCurrentDirectory(): C:\Users\Administrator\Documents\Tuloka
+------------
+Diagnostic: Networking
+Outcome: Success
+Log:
+Checking networking and HTTP stack
+Creating HTTP client
+IsNetworkAvailable: True
+Sending HEAD request to http://example.com
+Sending HEAD request to https://example.com
+Acquiring free TCP port
+Got port 55288
+Testing local HTTP loopback connections...
+Creating new HTTP listener for http://localhost:55288/
+Waiting for loopback connection
+Writing response
+Waiting for response data
+Loopback connection data OK
+------------
+Diagnostic: Git
+Outcome: Success
+Log:
+Getting Git version
+Git version is '2.56.1.windows.2'
+Locating current repository
+Git repository at 'C:/Users/Administrator/Documents/Tuloka/.git'
+Listing all Git configuration
+Git configuration:
+file:C:/Program Files/Git/etc/gitconfig	diff.astextplain.textconv=astextplain
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.clean=git-lfs clean -- %f
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.smudge=git-lfs smudge -- %f
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.process=git-lfs filter-process
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.required=true
+file:C:/Program Files/Git/etc/gitconfig	http.sslbackend=schannel
+file:C:/Program Files/Git/etc/gitconfig	core.autocrlf=true
+file:C:/Program Files/Git/etc/gitconfig	core.fscache=true
+file:C:/Program Files/Git/etc/gitconfig	core.symlinks=false
+file:C:/Program Files/Git/etc/gitconfig	pull.rebase=false
+file:C:/Program Files/Git/etc/gitconfig	credential.helper=manager
+file:C:/Program Files/Git/etc/gitconfig	credential.https://dev.azure.com.usehttppath=true
+file:C:/Program Files/Git/etc/gitconfig	init.defaultbranch=master
+file:.git/config	core.repositoryformatversion=0
+file:.git/config	core.filemode=false
+file:.git/config	core.bare=false
+file:.git/config	core.logallrefupdates=true
+file:.git/config	core.symlinks=false
+file:.git/config	core.ignorecase=true
+file:.git/config	user.name=Tuloka Dev
+file:.git/config	user.email=dev@tuloka.app
+file:.git/config	remote.upstream.url=https://github.com/Mahmud0808/TeleDrive.git
+file:.git/config	remote.upstream.fetch=+refs/heads/*:refs/remotes/upstream/*
+file:.git/config	remote.upstream.pushurl=no-push
+file:.git/config	remote.origin.url=https://github.com/walterjesse/Tuloka.git
+file:.git/config	remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+------------
+Diagnostic: Credential storage
+Outcome: Success
+Log:
+Credential store is: Windows Credential Manager
+Writing test credential...
+Reading test credential...
+Deleting test credential
+------------
+Diagnostic: Microsoft Entra authentication
+Outcome: Success
+Log:
+Checking Git Credential Manager MSAL token cache
+CacheDirectory: C:\Users\Administrator\.gcm
+CacheFileName: msal.cache
+CacheFilePath: C:\Users\Administrator\.gcm\msal.cache
+Creating cache helper
+Verifying MSAL token cache persistence
+Checking shared Microsoft developer tool MSAL token cache
+CacheDirectory: C:\Users\Administrator\AppData\Local\.IdentityService
+CacheFileName: msal.cache
+CacheFilePath: C:\Users\Administrator\AppData\Local\.IdentityService\msal.cache
+Creating cache helper
+Verifying MSAL token cache persistence
+------------
+Diagnostic: GitHub API
+Outcome: Error
+Exception: System.Threading.Tasks.TaskCanceledException: The request was canceled due to the configured HttpClient.Timeout of 15 seconds elapsing.
+ ---> System.TimeoutException: A task was canceled.
+ ---> System.Threading.Tasks.TaskCanceledException: A task was canceled.
+   at System.Threading.Tasks.TaskCompletionSourceWithCancellation`1.<WaitWithCancellationAsync>d__1.MoveNext() + 0xf9
+--- End of stack trace from previous location ---
+   at System.Net.Http.HttpConnectionPool.<SendWithVersionDetectionAndRetryAsync>d__52.MoveNext() + 0x2f9
+--- End of stack trace from previous location ---
+   at System.Net.Http.RedirectHandler.<SendAsync>d__4.MoveNext() + 0x1d1
+--- End of stack trace from previous location ---
+   at System.Net.Http.SocketsHttpHandler.<<SendAsync>g__CreateHandlerAndSendAsync|118_0>d.MoveNext() + 0x10e
+--- End of stack trace from previous location ---
+   at System.Net.Http.HttpClient.<<SendAsync>g__Core|83_0>d.MoveNext() + 0xa2
+   --- End of inner exception stack trace ---
+   --- End of inner exception stack trace ---
+   at System.Net.Http.HttpClient.HandleFailure(Exception, Boolean, HttpResponseMessage, CancellationTokenSource, CancellationToken, CancellationTokenSource) + 0x2e4
+   at System.Net.Http.HttpClient.<<SendAsync>g__Core|83_0>d.MoveNext() + 0x36c
+--- End of stack trace from previous location ---
+   at GitHub.GitHubRestApi.<GetMetaInfoAsync>d__5.MoveNext() + 0x1cf
+--- End of stack trace from previous location ---
+   at GitHub.Diagnostics.GitHubApiDiagnostic.<RunInternalAsync>d__2.MoveNext() + 0x7a
+--- End of stack trace from previous location ---
+   at GitCredentialManager.Diagnostics.Diagnostic.<RunAsync>d__6.MoveNext() + 0x8a
+Log:
+Using 'https://github.com/' as API target.
+Querying '/meta' endpoint
+Unhandled exception: The request was canceled due to the configured HttpClient.Timeout of 15 seconds elapsing.

@@ -20,7 +20,7 @@ fun TulokaTheme(
     val useSystem = themeColor == null || themeColor == ThemeColor.AUTO
     val baseScheme = (if (useSystem) platformColorScheme(darkTheme) else null)
         ?: rememberDynamicColorScheme(
-            seedColor = (themeColor ?: ThemeColor.BLUE).seedColor,
+            seedColor = (themeColor ?: ThemeColor.AUTO).seedColor,
             isDark = darkTheme,
             style = themeStyle.paletteStyle
         )
