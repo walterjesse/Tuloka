@@ -82,6 +82,7 @@
     <string name="tray_send_clipboard">Send clipboard to Tuloka Drop</string>
     <string name="drop_sent_title">Sent to Tuloka Drop</string>
     <string name="drop_sent_message">%1$d file(s) are ready on your other devices</string>
+    <string name="drop_sent_text_message">The text is ready on your other devices</string>
     <string name="drop_arrival_title">Files arrived in Tuloka Drop</string>
     <string name="drop_arrival_message">%1$d new file(s) from your other devices</string>
     <string name="tray_quit">Quit</string>

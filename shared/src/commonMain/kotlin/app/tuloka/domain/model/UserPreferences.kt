@@ -71,6 +71,9 @@ data class UserPreferences(
     val dropWifiOnly: Boolean = true,
     val dropLastSeenAt: Long = 0L,
 
+    /** Signature of the arrivals already announced by the background watcher. */
+    val dropNotified: String = "",
+
     val transferConcurrency: Int = 2,
     val transferRetryCount: Int = 3,
     val allowMeteredTransfers: Boolean = true,

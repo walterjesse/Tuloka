@@ -86,6 +86,9 @@ object PreferenceKeys {
     val DROP_WIFI_ONLY = booleanPreferencesKey("drop_wifi_only")
     val DROP_LAST_SEEN_AT = longPreferencesKey("drop_last_seen_at")
 
+    /** Arrivals already announced, so the background watcher does not repeat itself. */
+    val DROP_NOTIFIED = stringPreferencesKey("drop_notified")
+
     val TRANSFER_CONCURRENCY = intPreferencesKey("transfer_concurrency")
     val TRANSFER_RETRY_COUNT = intPreferencesKey("transfer_retry_count")
     val ALLOW_METERED_TRANSFERS = booleanPreferencesKey("allow_metered_transfers")

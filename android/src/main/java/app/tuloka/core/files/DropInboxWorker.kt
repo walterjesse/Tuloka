@@ -32,10 +32,18 @@ class DropInboxWorker(
         val arrivals = runCatching { dropRepository.observeArrivals().first() }
             .getOrDefault(emptyList())
         if (arrivals.isEmpty()) return Result.success()
+        val signature = arrivals.map { it.id }.sorted().joinToString(",")
+        val alreadyAnnounced = prefs.dropNotified == signature
         if (prefs.dropAutoDownload) {
+            // Arrivals are retried every run until they reach the device.
             runCatching { dropRepository.autoDownloadArrivals() }
         }
-        if (prefs.dropNotifications) appNotifications.notifyDropArrivals(arrivals.size)
+        if (prefs.dropNotifications && !alreadyAnnounced) {
+            appNotifications.notifyDropArrivals(arrivals.size)
+            runCatching {
+                settingsRepository.update { it.copy(dropNotified = signature) }
+            }
+        }
         return Result.success()
     }
 

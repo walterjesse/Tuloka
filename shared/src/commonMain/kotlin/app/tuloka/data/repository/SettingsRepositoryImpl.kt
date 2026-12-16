@@ -198,6 +198,7 @@ class SettingsRepositoryImpl(
                 ?: defaults.dropAutoDownload,
             dropWifiOnly = this[PreferenceKeys.DROP_WIFI_ONLY] ?: defaults.dropWifiOnly,
             dropLastSeenAt = this[PreferenceKeys.DROP_LAST_SEEN_AT] ?: defaults.dropLastSeenAt,
+            dropNotified = this[PreferenceKeys.DROP_NOTIFIED] ?: defaults.dropNotified,
             transferConcurrency = this[PreferenceKeys.TRANSFER_CONCURRENCY]
                 ?: defaults.transferConcurrency,
             transferRetryCount = this[PreferenceKeys.TRANSFER_RETRY_COUNT]
@@ -284,6 +285,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.DROP_AUTO_DOWNLOAD] = prefs.dropAutoDownload
         this[PreferenceKeys.DROP_WIFI_ONLY] = prefs.dropWifiOnly
         this[PreferenceKeys.DROP_LAST_SEEN_AT] = prefs.dropLastSeenAt
+        this[PreferenceKeys.DROP_NOTIFIED] = prefs.dropNotified
         this[PreferenceKeys.TRANSFER_CONCURRENCY] = prefs.transferConcurrency
         this[PreferenceKeys.TRANSFER_RETRY_COUNT] = prefs.transferRetryCount
         this[PreferenceKeys.ALLOW_METERED_TRANSFERS] = prefs.allowMeteredTransfers

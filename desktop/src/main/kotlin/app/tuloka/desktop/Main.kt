@@ -26,6 +26,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import coil3.key.Keyer
 import coil3.request.Options
 import coil3.request.crossfade
+import app.tuloka.core.common.AppResult
 import app.tuloka.core.files.AppStoragePaths
 import app.tuloka.core.files.PendingShare
 import app.tuloka.core.logging.DebugLogController
@@ -50,6 +51,7 @@ import app.tuloka.desktop.resources.tray_send_to_drop
 import app.tuloka.desktop.resources.drop_arrival_message
 import app.tuloka.desktop.resources.drop_arrival_title
 import app.tuloka.desktop.resources.drop_sent_message
+import app.tuloka.desktop.resources.drop_sent_text_message
 import app.tuloka.desktop.resources.drop_sent_title
 import app.tuloka.desktop.resources.tray_update_message
 import app.tuloka.desktop.resources.tray_update_title
@@ -173,34 +175,41 @@ fun main(args: Array<String>) {
         LaunchedEffect(Unit) {
             val dropRepository = getKoin().get<DropRepository>()
             val settings = getKoin().get<SettingsRepository>()
-            var lastCount = 0
+            var known = emptySet<String>()
+            var firstPass = true
             while (true) {
                 val arrivals = runCatching {
                     dropRepository.observeArrivals().first()
                 }.getOrDefault(emptyList())
-                if (arrivals.isEmpty()) {
-                    lastCount = 0
-                } else if (arrivals.size != lastCount) {
-                    lastCount = arrivals.size
-                    val prefs = settings.preferences.first()
-                    if (prefs.dropAutoDownload) {
+                // Files already waiting at launch stay quiet; only later arrivals notify.
+                val fresh = if (firstPass) {
+                    emptyList()
+                } else {
+                    arrivals.filterNot { it.id in known }
+                }
+                known = arrivals.mapTo(mutableSetOf()) { it.id }
+                val prefs = runCatching { settings.preferences.first() }.getOrNull()
+                if (prefs != null) {
+                    val shouldFetch = arrivals.isNotEmpty() && (firstPass || fresh.isNotEmpty())
+                    if (prefs.dropAutoDownload && shouldFetch) {
                         runCatching { dropRepository.autoDownloadArrivals() }
                     }
-                    if (prefs.dropNotifications) {
+                    if (prefs.dropNotifications && fresh.isNotEmpty()) {
                         runCatching {
                             trayState.sendNotification(
                                 Notification(
                                     getString(DesktopRes.string.drop_arrival_title),
                                     getString(
                                         DesktopRes.string.drop_arrival_message,
-                                        arrivals.size
+                                        fresh.size
                                     )
                                 )
                             )
                         }
                     }
                 }
-                delay(60_000)
+                firstPass = false
+                delay(30_000)
             }
         }
         LaunchedEffect(Unit) {
@@ -284,7 +293,21 @@ fun main(args: Array<String>) {
                         }.getOrNull()
                         if (!text.isNullOrBlank()) {
                             backgroundScope.launch {
-                                getKoin().get<DropRepository>().sendText(text, "Clipboard")
+                                val sent = runCatching {
+                                    getKoin().get<DropRepository>().sendText(text, "Clipboard")
+                                }.getOrNull()
+                                if (sent is AppResult.Success) {
+                                    runCatching {
+                                        trayState.sendNotification(
+                                            Notification(
+                                                getString(DesktopRes.string.drop_sent_title),
+                                                getString(
+                                                    DesktopRes.string.drop_sent_text_message
+                                                )
+                                            )
+                                        )
+                                    }
+                                }
                             }
                         }
                     })
