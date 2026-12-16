@@ -24,7 +24,9 @@ and never sends your files anywhere else.
 - **Browse and search** your files, favorites, hidden and archived items,
   with a trash that expires on your schedule
 - **Streaming playback** and inline previews for images, text, ZIP and PDF
-- **Send to device** — pick files into the shared *Tuloka Drop* folder and open them on the phone, PC or Mac signed in to the same account
+- **Send to device** — pick files, drag them onto the window, use the Android share sheet or send from Files on one device, and open them on every other phone or PC signed in to the same account through the shared *Tuloka Drop* folder
+- **Drop inbox** — background arrival notifications, optional auto-download (Wi-Fi only by default), one-tap *Download all*, and text/link sending through the Drop
+- **Tray and drag-and-drop on desktop** — drag files onto Tuloka, send from the tray, or send the clipboard without opening the window
 - **Multiple Lokas**, transfers with pause/resume, duplicate detection
 - **Android and desktop** (Windows, Linux, macOS) from one codebase
 

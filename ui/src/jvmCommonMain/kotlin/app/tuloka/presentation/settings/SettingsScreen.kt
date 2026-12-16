@@ -104,7 +104,12 @@ fun SettingsScreen(
 }
 
 private val SECTION_GROUPS = listOf(
-    listOf(SettingsSectionType.ACCOUNT, SettingsSectionType.BACKUP, SettingsSectionType.STORAGE),
+    listOf(
+        SettingsSectionType.ACCOUNT,
+        SettingsSectionType.BACKUP,
+        SettingsSectionType.DROP,
+        SettingsSectionType.STORAGE
+    ),
     listOf(
         SettingsSectionType.APPEARANCE,
         SettingsSectionType.PLAYBACK,

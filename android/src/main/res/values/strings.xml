@@ -42,6 +42,17 @@
     <string name="notification_channel_backup_desc">Backup progress and results</string>
     <string name="notification_channel_failures">Failures</string>
     <string name="notification_channel_failures_desc">Failed transfers and backups</string>
+    <string name="notification_channel_drop">Tuloka Drop</string>
+    <string name="notification_channel_drop_desc">Files another device sent to Tuloka Drop</string>
+    <string name="notification_drop_title">Files arrived in Tuloka Drop</string>
+    <plurals name="notification_drop_message">
+        <item quantity="one">%1$d new file is ready from your other device</item>
+        <item quantity="other">%1$d new files are ready from your other devices</item>
+    </plurals>
+    <string name="share_target_drop">Send to Tuloka Drop</string>
+    <string name="drop_share_progress">Sending to Tuloka Drop…</string>
+    <string name="drop_share_done">Sent to Tuloka Drop</string>
+    <string name="drop_share_failed">Couldn\'t send to Tuloka Drop</string>
     <string name="notification_channel_transfers">Transfers</string>
     <string name="notification_channel_transfers_desc">Upload and download progress</string>
     <string name="notification_channel_updates">App updates</string>

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Deselect
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.DriveFolderUpload
@@ -149,6 +150,7 @@ import app.tuloka.resources.common_restore_trash_emptied
 import app.tuloka.resources.common_select_all
 import app.tuloka.resources.common_selection_count
 import app.tuloka.resources.common_share
+import app.tuloka.resources.files_send_to_drop
 import app.tuloka.resources.common_storage_actions
 import app.tuloka.resources.common_upload
 import app.tuloka.resources.files
@@ -365,6 +367,12 @@ fun FilesScreen(
 
         val actions = buildList {
             if (filesOnly) {
+                add(
+                    MenuAction(
+                        label = stringResource(Res.string.files_send_to_drop),
+                        icon = Icons.Filled.Devices
+                    ) { viewModel.sendSelectedToDrop() }
+                )
                 add(
                     MenuAction(
                         label = stringResource(Res.string.common_share),

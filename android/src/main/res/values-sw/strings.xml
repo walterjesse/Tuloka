@@ -6,4 +6,15 @@
     <string name="notification_backup_stopped_message">Nakala rudufu ya mwisho ilikuwa %1$s. Gusa kurekebisha.</string>
     <string name="notification_digest_title">Muhtasari wa nakala rudufu wa wiki</string>
     <string name="notification_digest_message">Faili %1$d zimehifadhiwa nakala wiki hii · %2$s iko salama katika Loka yako</string>
+    <string name="notification_channel_drop">Tuloka Drop</string>
+    <string name="notification_channel_drop_desc">Faili zilizotumwa na kifaa kingine kwenye Tuloka Drop</string>
+    <string name="notification_drop_title">Faili zimewasili kwenye Tuloka Drop</string>
+    <plurals name="notification_drop_message">
+        <item quantity="one">Faili %1$d mpya iko tayari kutoka kifaa chako kingine</item>
+        <item quantity="other">Faili %1$d mpya ziko tayari kutoka vifaa vyako vingine</item>
+    </plurals>
+    <string name="share_target_drop">Tuma kwa Tuloka Drop</string>
+    <string name="drop_share_progress">Inatuma kwenye Tuloka Drop…</string>
+    <string name="drop_share_done">Imetumwa kwenye Tuloka Drop</string>
+    <string name="drop_share_failed">Imeshindikana kutuma kwenye Tuloka Drop</string>
 </resources>

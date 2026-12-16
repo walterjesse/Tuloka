@@ -78,6 +78,12 @@
     <string name="transfer_error_cache_full">Not enough free space for Tuloka's temporary files. Needs %1$s.</string>
     <string name="tray_open">Open Tuloka</string>
     <string name="tray_back_up_now">Back up now</string>
+    <string name="tray_send_to_drop">Send files to Tuloka Drop…</string>
+    <string name="tray_send_clipboard">Send clipboard to Tuloka Drop</string>
+    <string name="drop_sent_title">Sent to Tuloka Drop</string>
+    <string name="drop_sent_message">%1$d file(s) are ready on your other devices</string>
+    <string name="drop_arrival_title">Files arrived in Tuloka Drop</string>
+    <string name="drop_arrival_message">%1$d new file(s) from your other devices</string>
     <string name="tray_quit">Quit</string>
     <string name="tray_running_title">Tuloka is still running</string>
     <string name="tray_running_message">Backups and transfers keep going in the background. Use the tray icon to open or quit.</string>

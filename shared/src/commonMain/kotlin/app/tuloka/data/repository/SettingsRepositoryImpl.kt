@@ -192,6 +192,12 @@ class SettingsRepositoryImpl(
                 ?: defaults.backupNotifications,
             failureNotifications = this[PreferenceKeys.FAILURE_NOTIFICATIONS]
                 ?: defaults.failureNotifications,
+            dropNotifications = this[PreferenceKeys.DROP_NOTIFICATIONS]
+                ?: defaults.dropNotifications,
+            dropAutoDownload = this[PreferenceKeys.DROP_AUTO_DOWNLOAD]
+                ?: defaults.dropAutoDownload,
+            dropWifiOnly = this[PreferenceKeys.DROP_WIFI_ONLY] ?: defaults.dropWifiOnly,
+            dropLastSeenAt = this[PreferenceKeys.DROP_LAST_SEEN_AT] ?: defaults.dropLastSeenAt,
             transferConcurrency = this[PreferenceKeys.TRANSFER_CONCURRENCY]
                 ?: defaults.transferConcurrency,
             transferRetryCount = this[PreferenceKeys.TRANSFER_RETRY_COUNT]
@@ -274,6 +280,10 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.PREFERRED_SUBTITLE_LANGUAGE] = prefs.preferredSubtitleLanguage
         this[PreferenceKeys.BACKUP_NOTIFICATIONS] = prefs.backupNotifications
         this[PreferenceKeys.FAILURE_NOTIFICATIONS] = prefs.failureNotifications
+        this[PreferenceKeys.DROP_NOTIFICATIONS] = prefs.dropNotifications
+        this[PreferenceKeys.DROP_AUTO_DOWNLOAD] = prefs.dropAutoDownload
+        this[PreferenceKeys.DROP_WIFI_ONLY] = prefs.dropWifiOnly
+        this[PreferenceKeys.DROP_LAST_SEEN_AT] = prefs.dropLastSeenAt
         this[PreferenceKeys.TRANSFER_CONCURRENCY] = prefs.transferConcurrency
         this[PreferenceKeys.TRANSFER_RETRY_COUNT] = prefs.transferRetryCount
         this[PreferenceKeys.ALLOW_METERED_TRANSFERS] = prefs.allowMeteredTransfers

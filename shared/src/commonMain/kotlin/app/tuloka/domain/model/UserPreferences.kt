@@ -66,6 +66,11 @@ data class UserPreferences(
     val backupNotifications: Boolean = true,
     val failureNotifications: Boolean = true,
 
+    val dropNotifications: Boolean = true,
+    val dropAutoDownload: Boolean = true,
+    val dropWifiOnly: Boolean = true,
+    val dropLastSeenAt: Long = 0L,
+
     val transferConcurrency: Int = 2,
     val transferRetryCount: Int = 3,
     val allowMeteredTransfers: Boolean = true,

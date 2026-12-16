@@ -1,6 +1,7 @@
 package app.tuloka.desktop
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,6 +45,12 @@ import app.tuloka.desktop.resources.tray_open
 import app.tuloka.desktop.resources.tray_quit
 import app.tuloka.desktop.resources.tray_running_message
 import app.tuloka.desktop.resources.tray_running_title
+import app.tuloka.desktop.resources.tray_send_clipboard
+import app.tuloka.desktop.resources.tray_send_to_drop
+import app.tuloka.desktop.resources.drop_arrival_message
+import app.tuloka.desktop.resources.drop_arrival_title
+import app.tuloka.desktop.resources.drop_sent_message
+import app.tuloka.desktop.resources.drop_sent_title
 import app.tuloka.desktop.resources.tray_update_message
 import app.tuloka.desktop.resources.tray_update_title
 import app.tuloka.desktop.startup.DesktopAutoStart
@@ -59,6 +66,7 @@ import app.tuloka.domain.model.AppTheme
 import app.tuloka.domain.model.BackupTrigger
 import app.tuloka.domain.model.LauncherIcon
 import app.tuloka.domain.repository.BackupRepository
+import app.tuloka.domain.repository.DropRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.TransferRepository
@@ -69,11 +77,20 @@ import app.tuloka.resources.Res as SharedRes
 import app.tuloka.resources.app_name
 import com.sun.jna.Platform
 import java.awt.Dimension
+import java.awt.FileDialog
+import java.awt.Frame
 import java.awt.Taskbar
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
+import java.awt.dnd.DnDConstants
+import java.awt.dnd.DropTarget
+import java.awt.dnd.DropTargetAdapter
+import java.awt.dnd.DropTargetDropEvent
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -154,6 +171,39 @@ fun main(args: Array<String>) {
             instanceSignal.showRequests().collect { showWindow() }
         }
         LaunchedEffect(Unit) {
+            val dropRepository = getKoin().get<DropRepository>()
+            val settings = getKoin().get<SettingsRepository>()
+            var lastCount = 0
+            while (true) {
+                val arrivals = runCatching {
+                    dropRepository.observeArrivals().first()
+                }.getOrDefault(emptyList())
+                if (arrivals.isEmpty()) {
+                    lastCount = 0
+                } else if (arrivals.size != lastCount) {
+                    lastCount = arrivals.size
+                    val prefs = settings.preferences.first()
+                    if (prefs.dropAutoDownload) {
+                        runCatching { dropRepository.autoDownloadArrivals() }
+                    }
+                    if (prefs.dropNotifications) {
+                        runCatching {
+                            trayState.sendNotification(
+                                Notification(
+                                    getString(DesktopRes.string.drop_arrival_title),
+                                    getString(
+                                        DesktopRes.string.drop_arrival_message,
+                                        arrivals.size
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+                delay(60_000)
+            }
+        }
+        LaunchedEffect(Unit) {
             getKoin().get<UpdateNotices>().found.collect { release ->
                 if (!windowVisible) {
                     trayState.sendNotification(
@@ -196,6 +246,48 @@ fun main(args: Array<String>) {
                 onAction = showWindow,
                 menu = {
                     Item(stringResource(DesktopRes.string.tray_open), onClick = showWindow)
+                    Item(stringResource(DesktopRes.string.tray_send_to_drop), onClick = {
+                        val dialog = FileDialog(
+                            null as Frame?,
+                            "Tuloka Drop",
+                            FileDialog.LOAD
+                        ).apply {
+                            isMultipleMode = true
+                            isVisible = true
+                        }
+                        val paths = dialog.files?.map { it.absolutePath }.orEmpty()
+                        if (paths.isNotEmpty()) {
+                            backgroundScope.launch {
+                                val report = runCatching {
+                                    getKoin().get<DropRepository>().send(paths)
+                                }.getOrNull()
+                                if (report != null && report.total > 0) {
+                                    runCatching {
+                                        trayState.sendNotification(
+                                            Notification(
+                                                getString(DesktopRes.string.drop_sent_title),
+                                                getString(
+                                                    DesktopRes.string.drop_sent_message,
+                                                    report.total
+                                                )
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    })
+                    Item(stringResource(DesktopRes.string.tray_send_clipboard), onClick = {
+                        val text = runCatching {
+                            Toolkit.getDefaultToolkit().systemClipboard
+                                .getData(DataFlavor.stringFlavor) as? String
+                        }.getOrNull()
+                        if (!text.isNullOrBlank()) {
+                            backgroundScope.launch {
+                                getKoin().get<DropRepository>().sendText(text, "Clipboard")
+                            }
+                        }
+                    })
                     Item(stringResource(DesktopRes.string.tray_back_up_now), onClick = {
                         backgroundScope.launch {
                             getKoin().get<BackupRepository>().startBackup(BackupTrigger.MANUAL)
@@ -223,6 +315,53 @@ fun main(args: Array<String>) {
             state = windowState
         ) {
             window.minimumSize = Dimension(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT)
+            DisposableEffect(window) {
+                val listener = object : DropTargetAdapter() {
+                    override fun drop(event: DropTargetDropEvent) {
+                        event.acceptDrop(DnDConstants.ACTION_COPY)
+                        val paths = runCatching {
+                            val transferable = event.transferable
+                            if (transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                                @Suppress("UNCHECKED_CAST")
+                                val files = transferable.getTransferData(
+                                    DataFlavor.javaFileListFlavor
+                                ) as List<java.io.File>
+                                files.map { it.absolutePath }
+                            } else {
+                                emptyList()
+                            }
+                        }.getOrDefault(emptyList())
+                        event.dropComplete(paths.isNotEmpty())
+                        if (paths.isNotEmpty()) {
+                            backgroundScope.launch {
+                                val report = runCatching {
+                                    getKoin().get<DropRepository>().send(paths)
+                                }.getOrNull()
+                                if (report != null && report.total > 0) {
+                                    runCatching {
+                                        trayState.sendNotification(
+                                            Notification(
+                                                getString(DesktopRes.string.drop_sent_title),
+                                                getString(
+                                                    DesktopRes.string.drop_sent_message,
+                                                    report.total
+                                                )
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                window.dropTarget = DropTarget(
+                    window,
+                    DnDConstants.ACTION_COPY,
+                    listener,
+                    true
+                )
+                onDispose { window.dropTarget = null }
+            }
             val fullscreenController = remember(window) {
                 if (Platform.isWindows()) {
                     val windowsFullscreen = WindowsFullscreen(window)

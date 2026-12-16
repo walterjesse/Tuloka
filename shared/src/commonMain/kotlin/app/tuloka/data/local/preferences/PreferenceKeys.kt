@@ -81,6 +81,11 @@ object PreferenceKeys {
     val BACKUP_NOTIFICATIONS = booleanPreferencesKey("backup_notifications")
     val FAILURE_NOTIFICATIONS = booleanPreferencesKey("failure_notifications")
 
+    val DROP_NOTIFICATIONS = booleanPreferencesKey("drop_notifications")
+    val DROP_AUTO_DOWNLOAD = booleanPreferencesKey("drop_auto_download")
+    val DROP_WIFI_ONLY = booleanPreferencesKey("drop_wifi_only")
+    val DROP_LAST_SEEN_AT = longPreferencesKey("drop_last_seen_at")
+
     val TRANSFER_CONCURRENCY = intPreferencesKey("transfer_concurrency")
     val TRANSFER_RETRY_COUNT = intPreferencesKey("transfer_retry_count")
     val ALLOW_METERED_TRANSFERS = booleanPreferencesKey("allow_metered_transfers")

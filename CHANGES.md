@@ -24,7 +24,13 @@ as required by section 4(b) of the licence.
 - Android: periodic backup-health alert (notifies when automatic backup has
   been idle beyond its schedule) and a weekly backup recap notification
 - Kiswahili (`values-sw`) partial translation; launcher icon picker removed
-- Home: **Send to device** card uses a shared "Tuloka Drop" folder in the active Loka to move picked files between devices signed in to the same Telegram account
+- **Tuloka Drop** moves files between devices signed in to the same Telegram account through a shared folder in the active Loka
+  - Home card with send files, send text/link, arrival count, download-all and open-folder actions; top-bar quick send
+  - Files: multi-select **Send to Tuloka Drop** copies backed-up files server side, with no re-upload
+  - Android share-sheet target **Send to Tuloka Drop** works from any app without opening Tuloka
+  - Background inbox worker posts arrival notifications and optionally auto-downloads (Wi-Fi only by default)
+  - Desktop: drag files onto the window, tray **Send files to Tuloka Drop…**, **Send clipboard**, and arrival notifications
+  - New **Settings → Tuloka Drop** section for notifications, automatic download and Wi-Fi-only rules
 
 ## Unchanged upstream behaviour
 

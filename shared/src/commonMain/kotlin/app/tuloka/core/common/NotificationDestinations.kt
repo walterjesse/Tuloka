@@ -6,4 +6,5 @@ object NotificationDestinations {
     const val NOTE = "note"
     const val UPDATE = "update"
     const val BACKUP = "backup"
+    const val DROP = "drop"
 }

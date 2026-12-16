@@ -6,6 +6,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import app.tuloka.core.common.AppNotifications
 import app.tuloka.core.common.SafeLog
+import app.tuloka.core.files.DropInboxWorker
 import app.tuloka.core.logging.DebugLogController
 import app.tuloka.core.proxy.ProxyFailover
 import app.tuloka.core.telegram.ForegroundReconnector
@@ -70,6 +71,7 @@ class TulokaApplication : Application(), SingletonImageLoader.Factory {
             modules(appModules)
         }
         appNotifications.createChannels()
+        DropInboxWorker.schedule(this)
         mediaStoreWatcher.start()
         proxyFailover.start(applicationScope)
         ForegroundReconnector(

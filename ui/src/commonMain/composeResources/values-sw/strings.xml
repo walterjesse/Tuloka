@@ -243,6 +243,14 @@
     <string name="settings_section_appearance_title">Muonekano</string>
     <string name="settings_section_appearance_subtitle">Mandhari, gridi, mpangilio</string>
     <string name="settings_section_backup_title">Nakala rudufu</string>
+    <string name="settings_section_drop_title">Tuloka Drop</string>
+    <string name="settings_section_drop_subtitle">Tuma kati ya vifaa vyako</string>
+    <string name="settings_drop_notifications">Arifa za faili mpya</string>
+    <string name="settings_drop_notifications_subtitle">Nijulishe kifaa kingine kinapotuma faili</string>
+    <string name="settings_drop_auto_download">Pakua kiotomatiki</string>
+    <string name="settings_drop_auto_download_subtitle">Leta faili mpya za Drop chinichini</string>
+    <string name="settings_drop_wifi_only">Wi-Fi pekee</string>
+    <string name="settings_drop_wifi_only_subtitle">Subiri Wi-Fi kabla ya kupakua</string>
     <string name="settings_section_backup_subtitle">Folda, ratiba, kanuni</string>
     <string name="settings_section_notifications_title">Arifa</string>
     <string name="settings_section_notifications_subtitle">Matokeo na mishtuko ya nakala rudufu</string>
@@ -373,8 +381,26 @@
     <string name="home_send_to_device_title">Tuma kwa kifaa</string>
     <string name="home_send_to_device_subtitle">Chagua faili hapa na uzifungue kwenye simu yako nyingine au PC — zote zimeingia katika akaunti hii.</string>
     <string name="home_send_to_device_action">Tuma faili</string>
-    <string name="home_send_to_device_open">Fungua Tuloka Drop</string>
+    <string name="home_send_to_device_open">Fungua Drop</string>
     <string name="home_send_to_device_sending">Inatuma faili kwenye vifaa vyako…</string>
     <string name="home_send_to_device_added">Faili zimeongezwa kwenye Tuloka Drop — tayari kwenye vifaa vyako vingine</string>
     <string name="home_send_to_device_failed">Imeshindikana kutuma faili hizo. Jaribu tena.</string>
+    <string name="files_send_to_drop">Tuma kwa Tuloka Drop</string>
+    <string name="files_sending_to_drop">Inatuma %1$d kwa Tuloka Drop</string>
+    <string name="files_sent_to_drop">Imetuma %1$d kwa Tuloka Drop</string>
+    <string name="home_send_text_action">Tuma maandishi</string>
+    <string name="home_send_text_title">Tuma maandishi kwa vifaa vyako</string>
+    <string name="home_send_text_hint">Bandika au andika kiungo, msimbo au kumbuka</string>
+    <string name="home_send_text_send">Tuma</string>
+    <string name="home_send_text_cancel">Ghairi</string>
+    <string name="home_send_text_sent">Maandishi yameongezwa kwenye Tuloka Drop</string>
+    <string name="home_send_text_failed">Imeshindikana kutuma maandishi hayo. Jaribu tena.</string>
+    <string name="home_drop_download_action">Pakua %1$d</string>
+    <string name="home_drop_download_started">Inapakua faili %1$d kutoka Tuloka Drop</string>
+    <string name="home_drop_waiting_wifi">Upakuaji utaanza ukiwa kwenye Wi-Fi</string>
+    <string name="home_drop_nothing_new">Hakuna kipya kwenye Tuloka Drop</string>
+    <plurals name="home_drop_arrivals">
+        <item quantity="one">Faili %1$d mpya kutoka kifaa chako kingine</item>
+        <item quantity="other">Faili %1$d mpya kutoka vifaa vyako vingine</item>
+    </plurals>
 </resources>
