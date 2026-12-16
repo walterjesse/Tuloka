@@ -15,6 +15,9 @@ import app.tuloka.desktop.resources.transfer_error_local_file_gone
 import app.tuloka.desktop.resources.transfer_error_no_file_reference
 import app.tuloka.desktop.resources.transfer_error_no_local_copy
 import app.tuloka.desktop.resources.transfer_error_no_remote_copy
+import app.tuloka.desktop.resources.transfer_error_permission_denied
+import app.tuloka.desktop.resources.transfer_error_rate_limited
+import app.tuloka.desktop.resources.transfer_error_rate_limited_for
 import app.tuloka.desktop.resources.transfer_error_save_failed
 import app.tuloka.desktop.resources.transfer_error_unexpected
 import app.tuloka.desktop.resources.transfer_error_upload_damaged
@@ -58,6 +61,14 @@ class DesktopTransferErrorMessages : TransferErrorMessages {
     override val verifyFailed by resource(Res.string.transfer_error_verify_failed)
 
     override val unexpected by resource(Res.string.transfer_error_unexpected)
+
+    override val permissionDenied by resource(Res.string.transfer_error_permission_denied)
+
+    override val rateLimited by resource(Res.string.transfer_error_rate_limited)
+
+    override fun rateLimitedFor(seconds: Int): String = runBlocking {
+        getString(Res.string.transfer_error_rate_limited_for, seconds.toString())
+    }
 
     override fun destinationFull(neededBytes: Long): String = runBlocking {
         getString(Res.string.transfer_error_destination_full, Formatters.bytes(neededBytes))

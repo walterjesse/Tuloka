@@ -107,6 +107,7 @@ import app.tuloka.presentation.components.RefreshAction
 import app.tuloka.presentation.components.RefreshableContent
 import app.tuloka.presentation.components.RenameDialog
 import app.tuloka.presentation.components.SortMenu
+import app.tuloka.presentation.components.WheelScrollTarget
 import app.tuloka.presentation.components.glass.GlassAlertDialog
 import app.tuloka.presentation.components.glass.GlassScaffold
 import app.tuloka.presentation.components.glass.GlassToolbarItem
@@ -273,6 +274,9 @@ fun FilesScreen(
 
     val working by viewModel.working.collectAsStateWithLifecycle()
     working?.let { BlockingProgressDialog(message = it.resolve()) }
+    val canUpload by viewModel.canUpload.collectAsStateWithLifecycle()
+    val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
+    val canTrash by viewModel.canTrash.collectAsStateWithLifecycle()
 
     AppBackHandler(enabled = state.selectionMode) { viewModel.clearSelection() }
     val clickSelected by viewModel.clickSelection.collectAsStateWithLifecycle()
@@ -331,7 +335,7 @@ fun FilesScreen(
         }
 
         val storage = buildList {
-            if (state.folderInSelection || state.capabilities.canDownload) {
+            if (canDownload && (state.folderInSelection || state.capabilities.canDownload)) {
                 add(
                     MenuAction(
                         label = stringResource(Res.string.common_download),
@@ -339,7 +343,7 @@ fun FilesScreen(
                     ) { viewModel.downloadSelected() }
                 )
             }
-            if (filesOnly && state.capabilities.canUpload) {
+            if (canUpload && filesOnly && state.capabilities.canUpload) {
                 add(
                     MenuAction(
                         label = stringResource(Res.string.common_upload),
@@ -439,12 +443,14 @@ fun FilesScreen(
                     ) { viewModel.showInfoForSelection() }
                 )
             }
-            add(
-                MenuAction(
-                    label = stringResource(Res.string.common_move_trash),
-                    icon = Icons.Filled.DeleteOutline
-                ) { confirmTrash = true }
-            )
+            if (canTrash) {
+                add(
+                    MenuAction(
+                        label = stringResource(Res.string.common_move_trash),
+                        icon = Icons.Filled.DeleteOutline
+                    ) { confirmTrash = true }
+                )
+            }
         }
         actions
     } else {
@@ -468,23 +474,24 @@ fun FilesScreen(
         MenuAction(
             label = stringResource(Res.string.files_new_folder),
             icon = Icons.Filled.CreateNewFolder
-        ) { showCreateFolder = true },
+        ) { showCreateFolder = true }.takeIf { canUpload },
         MenuAction(
             label = stringResource(Res.string.files_add_files),
             icon = Icons.Filled.Upload
-        ) { onPickUploads() },
+        ) { onPickUploads() }.takeIf { canUpload },
         MenuAction(
             label = stringResource(Res.string.files_add_folder),
             icon = Icons.Filled.DriveFolderUpload
-        ) { onPickUploadFolder() },
+        ) { onPickUploadFolder() }.takeIf { canUpload },
         MenuAction(
             label = stringResource(Res.string.note_new),
             icon = Icons.Filled.EditNote
-        ) { onNewNote(state.folderId) }
+        ) { onNewNote(state.folderId) }.takeIf { canUpload }
     )
 
     val gridState = rememberLazyGridState()
     gridState.rememberPosition(viewModel.listPosition, state.folders.size + files.itemCount)
+    WheelScrollTarget(gridState)
     var fabVisible by remember { mutableStateOf(true) }
     val listScrolls by remember {
         derivedStateOf { gridState.canScrollForward || gridState.canScrollBackward }
@@ -556,6 +563,8 @@ fun FilesScreen(
         fabBinding.onAddFiles = onPickUploads
         fabBinding.onAddFolder = onPickUploadFolder
         fabBinding.onNewNote = { onNewNote(state.folderId) }
+        fabBinding.canAddFiles = canUpload
+        fabBinding.canAddFolder = canUpload
     }
     DisposableEffect(filesFab, fabBinding) {
         filesFab.claim(fabBinding)
@@ -807,8 +816,10 @@ fun FilesScreen(
                                             null
                                         },
                                         modifier = Modifier.padding(top = contentTop),
-                                        actionLabel = stringResource(Res.string.files_add_files),
-                                        onAction = onPickUploads
+                                        actionLabel =
+                                            stringResource(Res.string.files_add_files)
+                                                .takeIf { canUpload },
+                                        onAction = onPickUploads.takeIf { canUpload }
                                     )
                                 }
                             }

@@ -80,6 +80,7 @@ fun SettingsScreen(
                     if (!capabilities.supportsAutoBackup) add(SettingsSectionType.BACKUP)
                     if (!capabilities.requiresPermissions) add(SettingsSectionType.PERMISSIONS)
                     if (!capabilities.supportsNotificationSettings) add(SettingsSectionType.NOTIFICATIONS)
+                    if (!capabilities.supportsSyncedFolder) add(SettingsSectionType.SYNC_FOLDER)
                 }
                 SECTION_GROUPS
                     .map { group -> group.filterNot { it in hiddenSections } }
@@ -108,6 +109,7 @@ private val SECTION_GROUPS = listOf(
         SettingsSectionType.ACCOUNT,
         SettingsSectionType.BACKUP,
         SettingsSectionType.DROP,
+        SettingsSectionType.SYNC_FOLDER,
         SettingsSectionType.STORAGE
     ),
     listOf(

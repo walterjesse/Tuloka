@@ -153,6 +153,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     }
 
     val imageClipboard = remember(context) { AndroidImageClipboard(context.applicationContext) }
+    val textClipboard = remember(context) { AndroidTextClipboard(context.applicationContext) }
 
     val consentCallback = remember { CallbackHolder<Boolean>() }
     val consentLauncher = rememberLauncherForActivityResult(
@@ -229,6 +230,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalMultiFilePicker provides multiFilePicker,
         LocalFileSharer provides fileSharer,
         LocalImageClipboard provides imageClipboard,
+        LocalTextClipboard provides textClipboard,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,
         LocalPermissionRequester provides permissionRequester,
         LocalSystemScreens provides systemScreens,

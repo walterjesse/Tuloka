@@ -77,6 +77,7 @@
         <item quantity="other">%1$d transfers in progress</item>
     </plurals>
     <string name="home_transfers_done">%1$s done · %2$s of %3$s</string>
+    <string name="home_transfers_in_progress_eta">%1$s · about %2$s left</string>
     <string name="home_session_detail">%1$s · %2$s of %3$s</string>
     <plurals name="home_transfers_failed">
         <item quantity="one">%1$d transfer failed</item>
@@ -623,6 +624,77 @@
     <string name="trash_deleted_permanently">Deleted %1$d permanently</string>
     <string name="trash_emptying">Emptying trash…</string>
     <string name="trash_restored">Restored %1$d</string>
+
+    <!-- Duplicates -->
+    <string name="duplicates">Duplicates</string>
+    <string name="duplicates_subtitle">Files with identical contents</string>
+    <string name="duplicates_summary">%1$d groups · %2$s can be freed</string>
+    <string name="duplicates_keeps_copy">The oldest copy stays</string>
+    <string name="duplicates_empty">No duplicates</string>
+    <string name="duplicates_empty_hint">Files with identical contents show up here, so you can keep one and clear the rest.</string>
+    <string name="duplicates_confirm_message">The extra copies move to Trash. The copy shown above stays.</string>
+
+    <!-- Library health -->
+    <string name="health">Library health</string>
+    <string name="health_subtitle">Check that everything is backed up</string>
+    <string name="health_group_connection">Connection</string>
+    <string name="health_connection_state">Status</string>
+    <string name="health_group_library">Library</string>
+    <string name="health_files">Files in this Loka</string>
+    <string name="health_backed_up">Backed up</string>
+    <string name="health_waiting">Waiting to upload</string>
+    <string name="health_local_only">Only on this device</string>
+    <string name="health_failed_files">Could not be backed up</string>
+    <string name="health_remote_size">Stored in Telegram</string>
+    <string name="health_group_transfers">Transfers and issues</string>
+    <string name="health_active_transfers">Running now</string>
+    <string name="health_failed_transfers">Failed transfers</string>
+    <string name="health_duplicate_groups">Duplicates</string>
+    <string name="health_duplicates_value">%1$d groups · %2$s can be freed</string>
+    <string name="health_last_backup">Last backup</string>
+    <string name="health_never">Never</string>
+
+    <!-- Shared Lokas -->
+    <string name="shared_loka">People and access</string>
+    <string name="shared_loka_subtitle">Who can see and add files in this Loka</string>
+    <string name="shared_loka_summary">%1$d people · you are %2$s</string>
+    <string name="shared_loka_encryption_required_title">Encryption needed for sharing</string>
+    <string name="shared_loka_encryption_required_body">Access rules are stored encrypted in the group chat. Set a recovery passphrase and turn on encryption before changing roles, granting folder access, or inviting people.</string>
+    <string name="shared_loka_members">People</string>
+    <string name="shared_loka_invite">Invite link</string>
+    <string name="shared_loka_create_invite">Create invite link</string>
+    <string name="shared_loka_invite_hint">Send the link to someone. They still need this Loka's passphrase to open encrypted files.</string>
+    <string name="shared_loka_copy_link">Copy link</string>
+    <string name="shared_loka_link_copied">Copied</string>
+    <string name="shared_loka_sync">Sync people</string>
+    <string name="shared_loka_synced">Synced %1$d people</string>
+    <string name="shared_loka_sync_failed">Telegram did not answer</string>
+    <string name="shared_loka_change_denied">Only an owner, or an admin allowed to change roles, can do that</string>
+    <string name="shared_loka_invite_failed">Only the Loka's Telegram admin can create links</string>
+    <string name="shared_loka_roles">What each role may do</string>
+    <string name="shared_loka_folder_access">Folder access</string>
+    <string name="shared_loka_folder_hint">Pick a folder to hide it or make it read-only for someone.</string>
+    <string name="shared_loka_folder_overrides">%1$d exceptions</string>
+    <string name="shared_loka_folder_title">Folder access</string>
+    <string name="shared_loka_follow_role">Follows role</string>
+    <string name="shared_loka_level_read_only">Read-only</string>
+    <string name="shared_loka_level_hidden">Hidden</string>
+    <string name="shared_loka_level_full">Full</string>
+    <string name="shared_loka_not_member">Not in the list yet</string>
+    <string name="shared_loka_role_owner">Owner</string>
+    <string name="shared_loka_role_admin">Admin</string>
+    <string name="shared_loka_role_member">Member</string>
+    <string name="shared_loka_role_viewer">Viewer</string>
+    <string name="shared_loka_perm_view_files">See files</string>
+    <string name="shared_loka_perm_upload">Add files</string>
+    <string name="shared_loka_perm_download">Download files</string>
+    <string name="shared_loka_perm_delete">Move to trash</string>
+    <string name="shared_loka_perm_invite">Invite people</string>
+    <string name="shared_loka_perm_manage_roles">Change roles</string>
+    <string name="shared_loka_perm_view_hidden">See hidden and archived</string>
+    <string name="shared_loka_status_left">Left the group</string>
+    <string name="shared_loka_status_restricted">Restricted in the group</string>
+    <string name="shared_loka_status_banned">Banned from the group</string>
     <string name="trash_restored_partial">Restored %1$d, %2$d failed</string>
     <plurals name="trash_deleting_items"><item quantity="one">Deleting %1$d item…</item><item quantity="other">Deleting %1$d items…</item></plurals>
     <plurals name="trash_restoring_items"><item quantity="one">Restoring %1$d item…</item><item quantity="other">Restoring %1$d items…</item></plurals>
@@ -648,6 +720,12 @@
     <string name="transfers_failed_downloads">Failed downloads</string>
     <string name="transfers_failed_transfers">Failed transfers</string>
     <string name="transfers_failed_uploads">Failed uploads</string>
+    <string name="transfers_failure_rate_limit">Telegram rate limit</string>
+    <string name="transfers_failure_missing_source">File no longer on device</string>
+    <string name="transfers_failure_damaged">Damaged file</string>
+    <string name="transfers_failure_no_space">Not enough space</string>
+    <string name="transfers_failure_other">Other errors</string>
+    <string name="transfers_retry_failed">Retry failed</string>
     <string name="transfers_no_transfers">No transfers</string>
     <string name="transfers_pause">Pause all</string>
     <string name="transfers_queued_running_paused_failed">Queued, running, paused and failed transfers are canceled. Files already uploaded stay in Telegram.</string>
@@ -707,6 +785,22 @@
     <string name="settings_drop_auto_download_subtitle">Fetch new Drop files in the background</string>
     <string name="settings_drop_wifi_only">Wi-Fi only</string>
     <string name="settings_drop_wifi_only_subtitle">Wait for Wi-Fi before downloading</string>
+    <string name="settings_section_sync_title">Synced folder</string>
+    <string name="settings_section_sync_subtitle">Mirror a PC folder both ways</string>
+    <string name="settings_sync_enabled">Sync this folder both ways</string>
+    <string name="settings_sync_enabled_subtitle">Changes on this PC or in your Loka copy across</string>
+    <string name="settings_sync_choose">Change</string>
+    <string name="settings_sync_no_folder">No folder chosen yet</string>
+    <string name="settings_sync_now">Sync now</string>
+    <string name="settings_sync_never">Not synced yet</string>
+    <string name="settings_sync_last">Last synced %1$s</string>
+    <string name="settings_sync_result">Sent %1$d · received %2$d</string>
+    <string name="settings_sync_error_folder">That folder is missing</string>
+    <string name="settings_sync_error_offline">No connection right now</string>
+    <string name="settings_sync_error_remote">Could not open the Loka folder</string>
+    <string name="settings_sync_hint">Deletions never propagate, so a wrong click cannot erase a backup.</string>
+    <string name="settings_explorer_title">Add “Send with Tuloka” to the right-click menu</string>
+    <string name="settings_explorer_subtitle">Send files to Tuloka Drop straight from Explorer</string>
     <string name="settings_section_notifications_subtitle">Backup results and failures</string>
     <string name="settings_section_notifications_title">Notifications</string>
     <string name="settings_section_permissions_subtitle">Storage, notifications, battery</string>
@@ -1053,6 +1147,7 @@
     <string name="error_backup_running">A backup is already running</string>
     <string name="error_channel_limit">Your Telegram account has reached its limit for channels and groups. Leave or delete a few in Telegram, then try again.</string>
     <string name="error_encryption_failed">Encryption failed</string>
+    <string name="error_encryption_required">Turn on encryption and set a recovery passphrase before sharing this Loka</string>
     <string name="error_file_too_large">File is %1$s. Limit is %2$s</string>
     <string name="error_folder_exists">A folder with this name already exists</string>
     <string name="error_folder_into_itself">A folder cannot be moved inside itself</string>

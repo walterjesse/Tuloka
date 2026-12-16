@@ -6,18 +6,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.rememberWindowState
@@ -39,6 +42,7 @@ import app.tuloka.core.transfer.MaintenanceScheduler
 import app.tuloka.core.update.UpdateNotices
 import app.tuloka.data.repository.FolderOwnershipRepair
 import app.tuloka.desktop.di.desktopModule
+import app.tuloka.desktop.integration.WindowsExplorerMenu
 import app.tuloka.desktop.resources.Res as DesktopRes
 import app.tuloka.desktop.resources.app_already_running
 import app.tuloka.desktop.resources.tray_back_up_now
@@ -48,6 +52,7 @@ import app.tuloka.desktop.resources.tray_running_message
 import app.tuloka.desktop.resources.tray_running_title
 import app.tuloka.desktop.resources.tray_send_clipboard
 import app.tuloka.desktop.resources.tray_send_to_drop
+import app.tuloka.desktop.resources.tray_sync_folder
 import app.tuloka.desktop.resources.drop_arrival_message
 import app.tuloka.desktop.resources.drop_arrival_title
 import app.tuloka.desktop.resources.drop_sent_message
@@ -62,6 +67,10 @@ import app.tuloka.desktop.ui.FullscreenController
 import app.tuloka.desktop.ui.LocalFullscreenController
 import app.tuloka.desktop.ui.ProvideDesktopPlatformActions
 import app.tuloka.desktop.ui.drawable
+import app.tuloka.desktop.window.MIN_WINDOW_HEIGHT
+import app.tuloka.desktop.window.MIN_WINDOW_WIDTH
+import app.tuloka.desktop.window.WindowGeometry
+import app.tuloka.desktop.window.WindowGeometryStore
 import app.tuloka.desktop.window.WindowsFullscreen
 import app.tuloka.desktop.window.WindowsTitleBar
 import app.tuloka.domain.model.AppTheme
@@ -69,6 +78,7 @@ import app.tuloka.domain.model.BackupTrigger
 import app.tuloka.domain.model.LauncherIcon
 import app.tuloka.domain.repository.BackupRepository
 import app.tuloka.domain.repository.DropRepository
+import app.tuloka.domain.repository.SyncFolderRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.TransferRepository
@@ -80,6 +90,7 @@ import app.tuloka.resources.app_name
 import com.sun.jna.Platform
 import java.awt.Dimension
 import java.awt.FileDialog
+import java.awt.GraphicsEnvironment
 import java.awt.Frame
 import java.awt.Taskbar
 import java.awt.Toolkit
@@ -88,13 +99,17 @@ import java.awt.dnd.DnDConstants
 import java.awt.dnd.DropTarget
 import java.awt.dnd.DropTargetAdapter
 import java.awt.dnd.DropTargetDropEvent
+import java.io.File
 import javax.swing.JOptionPane
+import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -107,14 +122,25 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.java.KoinJavaComponent.getKoin
 
+private const val SYNC_INTERVAL_MS = 5 * 60_000L
+
+/** Files passed by the Windows Explorer "Send with Tuloka" entry. */
+private fun sendTargets(args: Array<String>): List<String> {
+    val index = args.indexOfFirst { it == "--send" }
+    if (index < 0) return emptyList()
+    return args.drop(index + 1).filterNot { it.startsWith("--") }
+}
+
 fun main(args: Array<String>) {
     startKoin {
         modules(desktopModule)
     }
     val storagePaths = getKoin().get<AppStoragePaths>()
     val instanceSignal = InstanceSignal(storagePaths.filesDir)
+    val sendTargets = sendTargets(args)
     if (!SingleInstanceLock(storagePaths.filesDir).acquire()) {
-        if (!instanceSignal.requestShow()) {
+        val forwarded = sendTargets.isNotEmpty() && instanceSignal.requestSend(sendTargets)
+        if (!forwarded && !instanceSignal.requestShow()) {
             JOptionPane.showMessageDialog(
                 null,
                 runBlocking { getString(DesktopRes.string.app_already_running) },
@@ -149,6 +175,12 @@ fun main(args: Array<String>) {
             updateChecks = prefs.updateCheckEnabled
         )
     }
+    val explorerMenu = WindowsExplorerMenu()
+    settingsRepository.preferences
+        .map { it.explorerMenuEnabled }
+        .distinctUntilChanged()
+        .onEach { enabled -> runCatching { explorerMenu.setEnabled(enabled) } }
+        .launchIn(backgroundScope)
     val autoStart = getKoin().get<DesktopAutoStart>()
     settingsRepository.preferences
         .map { it.onboardingComplete && it.autoBackupEnabled && it.startWithComputer }
@@ -158,7 +190,62 @@ fun main(args: Array<String>) {
     val backgroundPolicy = getKoin().get<DesktopBackgroundPolicy>()
     val trayHint = TrayHint(storagePaths.filesDir)
     application {
-        val windowState = rememberWindowState(width = 1200.dp, height = 800.dp)
+        val geometryStore = remember { WindowGeometryStore(File(storagePaths.filesDir, WINDOW_GEOMETRY_FILE)) }
+        val screens = remember {
+            GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices
+                .map { it.defaultConfiguration.bounds }
+        }
+        val savedGeometry = remember { geometryStore.load(screens) }
+        // AWT coordinates are already scaled user space, so they map 1:1 onto Compose's dp.
+        val windowState = rememberWindowState(
+            placement = if (savedGeometry?.maximized == true) {
+                WindowPlacement.Maximized
+            } else {
+                WindowPlacement.Floating
+            },
+            position = savedGeometry
+                ?.let { WindowPosition(it.x.dp, it.y.dp) }
+                ?: WindowPosition.PlatformDefault,
+            size = savedGeometry?.let { DpSize(it.width.dp, it.height.dp) }
+                ?: DpSize(1200.dp, 800.dp)
+        )
+        val floatingBounds = remember {
+            mutableStateOf(savedGeometry ?: WindowGeometry(x = 0, y = 0, width = 1200, height = 800))
+        }
+        LaunchedEffect(windowState) {
+            snapshotFlow<WindowGeometry?> {
+                if (windowState.placement == WindowPlacement.Floating) {
+                    val x = windowState.position.x.value
+                    val y = windowState.position.y.value
+                    val width = windowState.size.width.value
+                    val height = windowState.size.height.value
+                    // PlatformDefault, and a window Windows has not placed yet, report NaN.
+                    if (!x.isFinite() || !y.isFinite() || !width.isFinite() || !height.isFinite()) {
+                        null
+                    } else {
+                        WindowGeometry(
+                            x = x.roundToInt(),
+                            y = y.roundToInt(),
+                            width = width.roundToInt(),
+                            height = height.roundToInt()
+                        )
+                    }
+                } else {
+                    floatingBounds.value.copy(
+                        maximized = windowState.placement == WindowPlacement.Maximized
+                    )
+                }
+            }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { geometry ->
+                    if (windowState.placement == WindowPlacement.Floating) {
+                        floatingBounds.value = geometry
+                    }
+                    delay(WINDOW_GEOMETRY_SAVE_DELAY_MS)
+                    geometryStore.save(geometry)
+                }
+        }
         var windowVisible by remember { mutableStateOf(!startHidden) }
         var focusRequests by remember { mutableIntStateOf(0) }
         val keepRunning by remember { backgroundPolicy.keepRunning }
@@ -170,7 +257,55 @@ fun main(args: Array<String>) {
             focusRequests += 1
         }
         LaunchedEffect(Unit) {
+            if (sendTargets.isNotEmpty()) {
+                backgroundScope.launch {
+                    val report = runCatching {
+                        getKoin().get<DropRepository>().send(sendTargets)
+                    }.getOrNull()
+                    if (report != null && report.total > 0) {
+                        runCatching {
+                            trayState.sendNotification(
+                                Notification(
+                                    getString(DesktopRes.string.drop_sent_title),
+                                    getString(
+                                        DesktopRes.string.drop_sent_message,
+                                        report.total
+                                    )
+                                )
+                            )
+                        }
+                    }
+                }
+            }
             instanceSignal.showRequests().collect { showWindow() }
+        }
+        LaunchedEffect(Unit) {
+            instanceSignal.sendRequests().collect { paths ->
+                val report = runCatching {
+                    getKoin().get<DropRepository>().send(paths)
+                }.getOrNull()
+                if (report != null && report.total > 0) {
+                    runCatching {
+                        trayState.sendNotification(
+                            Notification(
+                                getString(DesktopRes.string.drop_sent_title),
+                                getString(DesktopRes.string.drop_sent_message, report.total)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        LaunchedEffect(Unit) {
+            // Keeps a synced folder current while the app runs, in or out of the tray.
+            val syncFolder = getKoin().get<SyncFolderRepository>()
+            while (true) {
+                val prefs = runCatching { settingsRepository.preferences.first() }.getOrNull()
+                if (prefs != null && prefs.syncFolderEnabled) {
+                    runCatching { syncFolder.runOnce() }
+                }
+                delay(SYNC_INTERVAL_MS)
+            }
         }
         LaunchedEffect(Unit) {
             val dropRepository = getKoin().get<DropRepository>()
@@ -311,6 +446,11 @@ fun main(args: Array<String>) {
                             }
                         }
                     })
+                    Item(stringResource(DesktopRes.string.tray_sync_folder), onClick = {
+                        backgroundScope.launch {
+                            runCatching { getKoin().get<SyncFolderRepository>().runOnce() }
+                        }
+                    })
                     Item(stringResource(DesktopRes.string.tray_back_up_now), onClick = {
                         backgroundScope.launch {
                             getKoin().get<BackupRepository>().startBackup(BackupTrigger.MANUAL)
@@ -443,5 +583,8 @@ fun main(args: Array<String>) {
     }
 }
 
-private const val MIN_WINDOW_WIDTH = 480
-private const val MIN_WINDOW_HEIGHT = 600
+private const val WINDOW_GEOMETRY_FILE = "window-geometry.txt"
+private const val WINDOW_GEOMETRY_SAVE_DELAY_MS = 600L
+
+/** The display scaling that turns dp into this screen's pixels, matching where the point lands. */
+

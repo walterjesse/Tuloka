@@ -332,6 +332,9 @@ interface FolderDao {
     @Query("SELECT * FROM folders WHERE chatId IS :chatId")
     suspend fun allFolders(chatId: Long?): List<FolderEntity>
 
+    @Query("SELECT * FROM folders WHERE chatId IS :chatId")
+    fun observeAllFolders(chatId: Long?): Flow<List<FolderEntity>>
+
     @Query("SELECT * FROM folders")
     suspend fun allFoldersAnyOwner(): List<FolderEntity>
 

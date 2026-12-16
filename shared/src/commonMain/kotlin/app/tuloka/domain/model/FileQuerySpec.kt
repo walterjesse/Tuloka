@@ -20,6 +20,10 @@ data class FileQuerySpec(
     val archivedOnly: Boolean = false,
     val showHidden: Boolean = false,
     val showArchived: Boolean = false,
+    /** Folders the shared-Loka rules hide from this person; their files never reach a query. */
+    val excludedFolderIds: Set<String> = emptySet(),
+    /** Set when the person lost the see-files right, so no row may match. */
+    val viewDenied: Boolean = false,
     val sortField: FileSortField = FileSortField.NAME,
     val sortDirection: SortDirection = SortDirection.ASCENDING
 )

@@ -113,30 +113,36 @@ internal fun FilesFabHost(
                     }
                 }
             ) {
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        state.expanded = false
-                        last?.onAddFiles?.invoke()
-                    },
-                    icon = { Icon(Icons.Filled.Upload, contentDescription = null) },
-                    text = { Text(stringResource(Res.string.files_add_files)) }
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        state.expanded = false
-                        last?.onAddFolder?.invoke()
-                    },
-                    icon = { Icon(Icons.Filled.DriveFolderUpload, contentDescription = null) },
-                    text = { Text(stringResource(Res.string.files_add_folder)) }
-                )
-                FloatingActionButtonMenuItem(
-                    onClick = {
-                        state.expanded = false
-                        last?.onNewNote?.invoke()
-                    },
-                    icon = { Icon(Icons.Filled.EditNote, contentDescription = null) },
-                    text = { Text(stringResource(Res.string.note_new)) }
-                )
+                if (last?.canAddFiles != false) {
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            state.expanded = false
+                            last?.onAddFiles?.invoke()
+                        },
+                        icon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                        text = { Text(stringResource(Res.string.files_add_files)) }
+                    )
+                }
+                if (last?.canAddFolder != false) {
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            state.expanded = false
+                            last?.onAddFolder?.invoke()
+                        },
+                        icon = { Icon(Icons.Filled.DriveFolderUpload, contentDescription = null) },
+                        text = { Text(stringResource(Res.string.files_add_folder)) }
+                    )
+                }
+                if (last?.canAddFiles != false) {
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            state.expanded = false
+                            last?.onNewNote?.invoke()
+                        },
+                        icon = { Icon(Icons.Filled.EditNote, contentDescription = null) },
+                        text = { Text(stringResource(Res.string.note_new)) }
+                    )
+                }
             }
         }
     }

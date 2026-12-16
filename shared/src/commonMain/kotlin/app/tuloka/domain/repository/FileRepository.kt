@@ -44,6 +44,9 @@ interface FileRepository {
 
     fun observeRecent(limit: Int): Flow<List<DriveFile>>
 
+    /** Live files that share a content hash with another live file in the drive. */
+    fun observeDuplicateFiles(chatId: Long? = null): Flow<List<DriveFile>>
+
     fun observeAlbums(sortField: FileSortField, direction: SortDirection): Flow<List<MediaAlbum>>
 
     fun observeFolders(

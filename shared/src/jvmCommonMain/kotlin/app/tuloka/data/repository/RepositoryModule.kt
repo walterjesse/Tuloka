@@ -10,9 +10,12 @@ import app.tuloka.domain.repository.DropRepository
 import app.tuloka.domain.repository.ExclusionRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.KeyBackupRepository
+import app.tuloka.domain.repository.LokaStateSync
 import app.tuloka.domain.repository.PlaybackPositionRepository
 import app.tuloka.domain.repository.ProxyRepository
 import app.tuloka.domain.repository.SettingsRepository
+import app.tuloka.domain.repository.SharedLokaRepository
+import app.tuloka.domain.repository.SyncFolderRepository
 import app.tuloka.domain.repository.SyncRepository
 import app.tuloka.domain.repository.TelegramAuthRepository
 import app.tuloka.domain.repository.TransferRepository
@@ -35,9 +38,11 @@ val repositoryModule = module {
     singleOf(::FolderMerger)
     singleOf(::IndexSnapshot)
     singleOf(::FolderStateSynchronizer)
+    singleOf(::LokaStateSynchronizer) bind LokaStateSync::class
     singleOf(::SettingsRepositoryImpl) bind SettingsRepository::class
     singleOf(::FileRepositoryImpl) bind FileRepository::class
     singleOf(::DropRepositoryImpl) bind DropRepository::class
+    singleOf(::SyncFolderRepositoryImpl) bind SyncFolderRepository::class
     singleOf(::TrashRepositoryImpl) bind TrashRepository::class
     singleOf(::TransferRepositoryImpl) bind TransferRepository::class
     singleOf(::BackupRepositoryImpl) bind BackupRepository::class
@@ -49,5 +54,6 @@ val repositoryModule = module {
     singleOf(::ChannelRepositoryImpl) bind ChannelRepository::class
     singleOf(::CacheRepositoryImpl) bind CacheRepository::class
     singleOf(::KeyBackupRepositoryImpl) bind KeyBackupRepository::class
+    singleOf(::SharedLokaRepositoryImpl) bind SharedLokaRepository::class
     singleOf(::PlaybackPositionRepositoryImpl) bind PlaybackPositionRepository::class
 }

@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import app.tuloka.data.local.dao.BackupDao
 import app.tuloka.data.local.dao.CacheDao
 import app.tuloka.data.local.dao.ExclusionDao
+import app.tuloka.data.local.dao.LokaAccessDao
 import app.tuloka.data.local.dao.FileDao
 import app.tuloka.data.local.dao.FilePartDao
 import app.tuloka.data.local.dao.ProxyDao
@@ -25,6 +26,10 @@ import app.tuloka.data.local.entity.FilePartEntity
 import app.tuloka.data.local.entity.ProxyEntity
 import app.tuloka.data.local.entity.FolderEntity
 import app.tuloka.data.local.entity.FolderTombstoneEntity
+import app.tuloka.data.local.entity.LokaAclMetaEntity
+import app.tuloka.data.local.entity.LokaFolderAccessEntity
+import app.tuloka.data.local.entity.LokaMemberEntity
+import app.tuloka.data.local.entity.LokaPermissionEntity
 import app.tuloka.data.local.entity.PendingDeleteEntity
 import app.tuloka.data.local.entity.PlaybackPositionEntity
 import app.tuloka.data.local.entity.StorageChannelEntity
@@ -46,9 +51,13 @@ import app.tuloka.data.local.entity.TransferEntity
         FilePartEntity::class,
         ProxyEntity::class,
         FolderTombstoneEntity::class,
-        PlaybackPositionEntity::class
+        PlaybackPositionEntity::class,
+        LokaMemberEntity::class,
+        LokaPermissionEntity::class,
+        LokaFolderAccessEntity::class,
+        LokaAclMetaEntity::class
     ],
-    version = 29,
+    version = 32,
     exportSchema = true
 )
 @ConstructedBy(TulokaDatabaseConstructor::class)
@@ -66,6 +75,7 @@ abstract class TulokaDatabase : RoomDatabase() {
     abstract fun proxyDao(): ProxyDao
     abstract fun folderTombstoneDao(): FolderTombstoneDao
     abstract fun playbackPositionDao(): PlaybackPositionDao
+    abstract fun lokaAccessDao(): LokaAccessDao
 
     companion object {
         const val NAME = "tuloka.db"

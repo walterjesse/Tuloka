@@ -10,6 +10,7 @@ import app.tuloka.core.power.PowerMonitor
 import app.tuloka.core.publish.PublishScheduler
 import app.tuloka.core.security.AppLockManager
 import app.tuloka.core.transfer.BackupGate
+import app.tuloka.core.transfer.QueueEstimate
 import app.tuloka.data.local.dao.FileDao
 import app.tuloka.data.local.dao.FolderDao
 import app.tuloka.data.repository.ActiveChannel
@@ -145,12 +146,13 @@ class HomeViewModel(
         activeChannel.observe().flatMapLatest { backupRepository.observeLastBackupAt(it) }
     ) { totals, slices, lastBackupAt -> Triple(totals, slices, lastBackupAt) }
 
-    private val transfers: Flow<Pair<TransferProgress, Int>> = activeChannel.observe()
+    private val transfers: Flow<Triple<TransferProgress, Int, Long>> = activeChannel.observe()
         .flatMapLatest { chatId ->
             combine(
                 transferRepository.observeActiveProgress(chatId),
-                transferRepository.observeSectionCount(TransferSection.FAILED, chatId)
-            ) { progress, failed -> progress to failed }
+                transferRepository.observeSectionCount(TransferSection.FAILED, chatId),
+                transferRepository.observeActiveSpeed(chatId)
+            ) { progress, failed, speed -> Triple(progress, failed, speed) }
         }
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -189,7 +191,7 @@ class HomeViewModel(
             )
         }
     ) { countsWithStorage, recents, favorites, transferState, misc ->
-        val (progress, failedTransfers) = transferState
+        val (progress, failedTransfers, activeSpeed) = transferState
         val (counts, storage, lastBackupAt) = countsWithStorage
         val (syncing, session, connection, network, missing, drive) = misc
         val appLockEnabled = misc.appLockEnabled
@@ -221,6 +223,11 @@ class HomeViewModel(
             showRecentSection = misc.showRecentSection,
             activeTransferCount = progress.count,
             transferProgress = progress,
+            transferEtaSeconds = QueueEstimate.secondsRemaining(
+                filesLeft = progress.count,
+                bytesLeft = (progress.totalBytes - progress.doneBytes).coerceAtLeast(0L),
+                bytesPerSecond = activeSpeed
+            ),
             failedTransferCount = failedTransfers,
             offlineBytes = counts.offlineBytes,
             backupHold = misc.backupHold,

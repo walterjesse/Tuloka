@@ -1227,6 +1227,91 @@ class DesktopTelegramClient(
         }
     }
 
+    override suspend fun chatMembers(chatId: Long): List<TelegramMember> {
+        val members = runCatchingCancellable {
+            when (val type = send<TdApi.Chat>(TdApi.GetChat(chatId)).type) {
+                is TdApi.ChatTypeSupergroup -> supergroupMembers(type.supergroupId)
+                is TdApi.ChatTypeBasicGroup ->
+                    send<TdApi.BasicGroupFullInfo>(TdApi.GetBasicGroupFullInfo(type.basicGroupId))
+                        .members.toList()
+                else -> emptyList()
+            }
+        }.getOrNull() ?: return emptyList()
+        return members.mapNotNull { member ->
+            val sender = member.memberId as? TdApi.MessageSenderUser
+                ?: return@mapNotNull null
+            val user = runCatchingCancellable { send(TdApi.GetUser(sender.userId)) }.getOrNull()
+            val name = listOf(user?.firstName, user?.lastName)
+                .filter { !it.isNullOrBlank() }
+                .joinToString(" ")
+                .takeIf { it.isNotBlank() }
+            TelegramMember(
+                userId = sender.userId,
+                displayName = name ?: "Telegram account ${sender.userId}",
+                username = user?.usernames?.activeUsernames?.firstOrNull(),
+                status = member.status.toMemberStatus(),
+                joinedAt = member.joinedChatDate * 1000L
+            )
+        }.distinctBy { it.userId }
+    }
+
+    /**
+     * Pages through the whole group. A failed page throws so callers never mistake a partial
+     * list for members who left.
+     */
+    private suspend fun supergroupMembers(supergroupId: Long): List<TdApi.ChatMember> {
+        val members = linkedMapOf<Long, TdApi.ChatMember>()
+        var offset = 0
+        var pages = 0
+        while (true) {
+            if (pages++ >= MAX_MEMBER_PAGES) error("Group has too many member pages")
+            val page = send<TdApi.ChatMembers>(
+                TdApi.GetSupergroupMembers(
+                    supergroupId,
+                    TdApi.SupergroupMembersFilterRecent(),
+                    offset,
+                    TELEGRAM_MEMBER_PAGE_LIMIT
+                )
+            )
+            if (page.members.isEmpty()) break
+            page.members.forEach { member ->
+                val userId = (member.memberId as? TdApi.MessageSenderUser)?.userId
+                if (userId != null) members.putIfAbsent(userId, member)
+            }
+            offset += page.members.size
+            if (page.totalCount > 0 && offset >= page.totalCount) break
+        }
+        return members.values.toList()
+    }
+
+    override suspend fun createInviteLink(
+        chatId: Long,
+        name: String,
+        expiryDays: Int?
+    ): String? = runCatchingCancellable {
+        paced {
+            send(
+                TdApi.CreateChatInviteLink(
+                    chatId,
+                    name,
+                    inviteExpirationDate(expiryDays),
+                    0,
+                    false
+                )
+            )
+        }
+    }.getOrNull()?.inviteLink
+
+    private fun TdApi.ChatMemberStatus.toMemberStatus(): TelegramMemberStatus = when (this) {
+        is TdApi.ChatMemberStatusCreator -> TelegramMemberStatus.OWNER
+        is TdApi.ChatMemberStatusAdministrator -> TelegramMemberStatus.ADMINISTRATOR
+        is TdApi.ChatMemberStatusMember -> TelegramMemberStatus.MEMBER
+        is TdApi.ChatMemberStatusRestricted -> TelegramMemberStatus.RESTRICTED
+        is TdApi.ChatMemberStatusLeft -> TelegramMemberStatus.LEFT
+        is TdApi.ChatMemberStatusBanned -> TelegramMemberStatus.BANNED
+        else -> TelegramMemberStatus.UNKNOWN
+    }
+
     override suspend fun deleteMessages(chatId: Long, messageIds: List<Long>) {
         if (messageIds.isEmpty()) return
         ownWrites.deleted(messageIds)
@@ -1424,9 +1509,11 @@ class DesktopTelegramClient(
         private const val CHAT_LIST_SETTLE_MS = 150L
         private const val CHAT_LIST_PAGE = 100
         private const val CHAT_LIST_LIMIT = 1_000
+        private const val MAX_MEMBER_PAGES = 1_000
         private const val MAX_CHAT_LIST_PAGES = 50
         private val INTERNAL_DOCUMENT_NAMES = listOf(
             "tuloka.folders.json",
+            "tuloka.access.json",
             "tuloka.keybackup"
         )
         private const val HISTORY_RETRIES = 3

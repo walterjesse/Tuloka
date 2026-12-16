@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flowOn
 class InstanceSignal(directory: File) {
 
     private val request = File(directory, REQUEST_FILE)
+    private val sendRequest = File(directory, SEND_FILE)
 
     fun requestShow(): Boolean {
         runCatching { request.writeText(System.currentTimeMillis().toString()) }
@@ -24,6 +25,36 @@ class InstanceSignal(directory: File) {
         return false
     }
 
+    /**
+     * Hands file paths to the running instance, used by the Explorer menu. Returns false when no
+     * other instance picked the request up.
+     */
+    fun requestSend(paths: List<String>): Boolean {
+        if (paths.isEmpty()) return false
+        runCatching { sendRequest.writeText(paths.joinToString("\n")) }
+            .onFailure { return false }
+        val deadline = System.currentTimeMillis() + ANSWER_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (!sendRequest.exists()) return true
+            Thread.sleep(POLL_MS)
+        }
+        // The running instance is busy; it still reads the file on its next poll.
+        return true
+    }
+
+    fun sendRequests(): Flow<List<String>> = flow {
+        while (true) {
+            if (sendRequest.exists()) {
+                val text = runCatching { sendRequest.readText() }.getOrDefault("")
+                if (runCatching { sendRequest.delete() }.getOrDefault(false)) {
+                    val paths = text.lines().filter { it.isNotBlank() }
+                    if (paths.isNotEmpty()) emit(paths)
+                }
+            }
+            delay(POLL_MS.milliseconds)
+        }
+    }.flowOn(Dispatchers.IO)
+
     fun showRequests(): Flow<Unit> = flow {
         request.delete()
         while (true) {
@@ -34,6 +65,7 @@ class InstanceSignal(directory: File) {
 
     private companion object {
         const val REQUEST_FILE = "show.request"
+        const val SEND_FILE = "send.request"
         const val POLL_MS = 500L
         const val ANSWER_TIMEOUT_MS = 3_000L
     }

@@ -42,33 +42,74 @@ object FileQueryBuilder {
 
     fun buildIds(spec: FileQuerySpec): RoomRawQuery = query("id", spec)
 
-    fun buildAlbums(chatId: Long?, sortField: FileSortField, direction: SortDirection): RoomRawQuery =
-        buildMediaAlbums(FileQuerySpec(chatId = chatId, sortField = sortField, sortDirection = direction))
+    fun buildAlbums(
+        chatId: Long?,
+        sortField: FileSortField,
+        direction: SortDirection,
+        excludedFolderIds: Set<String> = emptySet(),
+        viewDenied: Boolean = false
+    ): RoomRawQuery =
+        buildMediaAlbums(
+            FileQuerySpec(
+                chatId = chatId,
+                sortField = sortField,
+                sortDirection = direction,
+                excludedFolderIds = excludedFolderIds,
+                viewDenied = viewDenied
+            )
+        )
 
-    fun buildHiddenAlbums(chatId: Long?, sortField: FileSortField, direction: SortDirection): RoomRawQuery =
+    fun buildHiddenAlbums(
+        chatId: Long?,
+        sortField: FileSortField,
+        direction: SortDirection,
+        excludedFolderIds: Set<String> = emptySet(),
+        viewDenied: Boolean = false
+    ): RoomRawQuery =
         buildMediaAlbums(
             FileQuerySpec(
                 chatId = chatId,
                 hiddenOnly = true,
                 showHidden = true,
                 sortField = sortField,
-                sortDirection = direction
+                sortDirection = direction,
+                excludedFolderIds = excludedFolderIds,
+                viewDenied = viewDenied
             )
         )
 
-    fun buildArchivedAlbums(chatId: Long?, sortField: FileSortField, direction: SortDirection): RoomRawQuery =
+    fun buildArchivedAlbums(
+        chatId: Long?,
+        sortField: FileSortField,
+        direction: SortDirection,
+        excludedFolderIds: Set<String> = emptySet(),
+        viewDenied: Boolean = false
+    ): RoomRawQuery =
         buildMediaAlbums(
             FileQuerySpec(
                 chatId = chatId,
                 archivedOnly = true,
                 showArchived = true,
                 sortField = sortField,
-                sortDirection = direction
+                sortDirection = direction,
+                excludedFolderIds = excludedFolderIds,
+                viewDenied = viewDenied
             )
         )
 
-    fun buildFavoritesAlbum(chatId: Long?, sortField: FileSortField): RoomRawQuery {
-        val spec = FileQuerySpec(chatId = chatId, favoritesOnly = true, sortField = sortField)
+    fun buildFavoritesAlbum(
+        chatId: Long?,
+        sortField: FileSortField,
+        excludedFolderIds: Set<String> = emptySet(),
+        viewDenied: Boolean = false
+    ): RoomRawQuery {
+        val spec = FileQuerySpec(
+            chatId = chatId,
+            favoritesOnly = true,
+            sortField = sortField,
+            excludedFolderIds = excludedFolderIds,
+            viewDenied = viewDenied
+        )
         val filters = filters(spec.copy(categories = listOf(FileCategory.IMAGE, FileCategory.VIDEO)))
         val sql = """WITH RECURSIVE ${filters.trees.joinToString(", ")},
             media AS (
@@ -264,6 +305,15 @@ object FileQueryBuilder {
             where.append(" AND isArchived = 0")
             trees += folderTree("archived_folders", "isArchived")
             where.append(notUnder("archived_folders"))
+        }
+        if (spec.viewDenied) {
+            where.append(" AND 0 = 1")
+        } else if (spec.excludedFolderIds.isNotEmpty()) {
+            val ids = spec.excludedFolderIds.toList()
+            where.append(" AND (folderId IS NULL OR folderId NOT IN (")
+            where.append(ids.joinToString(",") { "?" })
+            where.append("))")
+            args.addAll(ids)
         }
 
         return QueryFilters(trees, where.toString(), args)

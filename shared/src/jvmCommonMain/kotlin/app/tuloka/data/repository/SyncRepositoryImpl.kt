@@ -27,8 +27,10 @@ import app.tuloka.data.remote.telegram.IndexSnapshotFile
 import app.tuloka.data.remote.telegram.ManifestCodec
 import app.tuloka.data.remote.telegram.RemoteFileManifest
 import app.tuloka.data.remote.telegram.RemoteFolderState
+import app.tuloka.data.remote.telegram.RemoteLokaState
 import app.tuloka.domain.model.BackupState
 import app.tuloka.domain.model.FileCategory
+import app.tuloka.domain.repository.LokaStateSync
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.SyncRepository
 import app.tuloka.domain.repository.SyncStats
@@ -69,7 +71,8 @@ class SyncRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val noteStore: NoteStore,
     private val transferDao: TransferDao,
-    private val database: TulokaDatabase
+    private val database: TulokaDatabase,
+    private val lokaStateSynchronizer: LokaStateSync
 ) : SyncRepository {
 
     private val _syncing = MutableStateFlow(false)
@@ -175,6 +178,7 @@ class SyncRepositoryImpl(
         var fromMessageId = 0L
         var pages = 0
         var reachedEnd = false
+        var sawLokaState = false
 
         while (pages++ < MAX_PAGES) {
             val page = try {
@@ -201,6 +205,7 @@ class SyncRepositoryImpl(
                     if (document.messageId in pendingDeletes) continue
                     if (indexSnapshot.isSnapshot(document)) snapshots += document
                     noteKeyScope(document)
+                    if (document.isLokaState()) sawLokaState = true
                     if (isInternalDocument(document)) continue
                     channelDocuments += document
                     if (manifestCodec.isLocked(document.caption, document.chatId)) {
@@ -223,6 +228,7 @@ class SyncRepositoryImpl(
                 }
             }
             if (reachedKnown) {
+                if (sawLokaState) refreshLokaAccess(chatId)
                 if (captionRepairsQueued.size > repairsBefore) publishScheduler.kick()
                 return finishSync(
                     chatId, seenMessageIds, mappedBeforeScan, inserted, updated, locked,
@@ -236,6 +242,7 @@ class SyncRepositoryImpl(
             fromMessageId = page.nextFromMessageId
         }
 
+        if (sawLokaState) refreshLokaAccess(chatId)
         if (captionRepairsQueued.size > repairsBefore) publishScheduler.kick()
         val complete = reachedEnd && seenMessageIds.isNotEmpty()
         val result = finishSync(
@@ -346,6 +353,7 @@ class SyncRepositoryImpl(
                     .onFailure { SafeLog.w(TAG, "Folder state pull failed", it) }
                 if (folderDao.pendingPublishCount() > 0) publishScheduler.kick()
             }
+            if (documents.any { it.isLokaState() }) refreshLokaAccess(chatId)
 
             documents.forEach { noteKeyScope(it) }
             val files = documents.filter {
@@ -373,6 +381,14 @@ class SyncRepositoryImpl(
     private fun RemoteDocument.isFolderState(): Boolean =
         fileName == RemoteFolderState.FILE_NAME || caption.startsWith(RemoteFolderState.MARKER)
 
+    private fun RemoteDocument.isLokaState(): Boolean =
+        fileName == RemoteLokaState.FILE_NAME || caption.startsWith(RemoteLokaState.MARKER)
+
+    private suspend fun refreshLokaAccess(chatId: Long) {
+        runCatching { lokaStateSynchronizer.sync(chatId) }
+            .onFailure { SafeLog.w(TAG, "Access state pull failed", it) }
+    }
+
     private suspend fun noteKeyScope(document: RemoteDocument) {
         if (KeyBackupRepositoryImpl.isOwnKeyBackup(document) ||
             manifestCodec.usesDriveKey(document.caption)
@@ -386,9 +402,11 @@ class SyncRepositoryImpl(
     /** App-managed bookkeeping documents must never surface as user files. */
     private fun isInternalDocument(document: RemoteDocument): Boolean =
         document.fileName == RemoteFolderState.FILE_NAME ||
+                document.fileName == RemoteLokaState.FILE_NAME ||
                 document.fileName == KeyBackupCodec.BACKUP_FILE_NAME ||
                 document.fileName == IndexSnapshotFile.FILE_NAME ||
                 document.caption.startsWith(RemoteFolderState.MARKER) ||
+                document.caption.startsWith(RemoteLokaState.MARKER) ||
                 document.caption.startsWith(IndexSnapshotFile.MARKER) ||
                 document.caption.startsWith(KEY_BACKUP_MARKER) ||
                 document.caption.startsWith(ICON_MARKER)

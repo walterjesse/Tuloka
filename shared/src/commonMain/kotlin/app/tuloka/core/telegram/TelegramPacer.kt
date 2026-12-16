@@ -69,12 +69,16 @@ class TelegramPacer {
         }
     }
 
-    private companion object {
-        const val TAG = "TelegramPacer"
-        const val PER_MINUTE = 20
-        const val BURST = 5
-        const val TOKENS_PER_MS = PER_MINUTE / 60_000.0
-        const val MIN_WAIT_MS = 50L
-        const val FALLBACK_SECONDS = 5
+    companion object {
+        private const val TAG = "TelegramPacer"
+
+        /** Messages Telegram accepts per minute for the whole account. */
+        const val MESSAGES_PER_MINUTE = 20
+
+        private const val PER_MINUTE = MESSAGES_PER_MINUTE
+        private const val BURST = 5
+        private const val TOKENS_PER_MS = PER_MINUTE / 60_000.0
+        private const val MIN_WAIT_MS = 50L
+        private const val FALLBACK_SECONDS = 5
     }
 }

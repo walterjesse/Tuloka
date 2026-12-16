@@ -84,6 +84,7 @@ import app.tuloka.presentation.components.horizontalFadingEdges
 import app.tuloka.presentation.components.keyboardCollection
 import app.tuloka.presentation.components.keyboardCollectionItem
 import app.tuloka.presentation.components.rememberKeyboardCollection
+import app.tuloka.presentation.components.wheelToHorizontalScroll
 import app.tuloka.presentation.home.components.BackupCard
 import app.tuloka.presentation.home.components.FirstBackupCard
 import app.tuloka.presentation.home.components.CollectionLinks
@@ -430,6 +431,7 @@ fun HomeScreen(
                                     contentPadding = PaddingValues(horizontal = 16.dp),
                                     modifier = Modifier
                                         .horizontalFadingEdges(recentState, 24.dp)
+                                        .wheelToHorizontalScroll(recentState)
                                         .keyboardCollection(
                                             recentKeyboard,
                                             state.recentFiles.size,
@@ -515,6 +517,7 @@ fun HomeScreen(
                             showArchived = state.showArchivedSection,
                             showHidden = state.showHiddenSection,
                             activeTransferCount = state.activeTransferCount,
+                            transferEtaSeconds = state.transferEtaSeconds,
                             offlineBytes = state.offlineBytes,
                             onOpenCollection = onOpenCollection,
                             onOpenTransfers = onOpenTransfers,

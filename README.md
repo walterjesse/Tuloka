@@ -27,6 +27,8 @@ and never sends your files anywhere else.
 - **Send to device** — pick files, drag them onto the window, use the Android share sheet or send from Files on one device, and open them on every other phone or PC signed in to the same account through the shared *Tuloka Drop* folder
 - **Drop inbox** — background arrival notifications, optional auto-download (Wi-Fi only by default), one-tap *Download all*, and text/link sending through the Drop
 - **Tray and drag-and-drop on desktop** — drag files onto Tuloka, send from the tray, or send the clipboard without opening the window
+- **Synced folder** — pick a folder such as `Documents` and it mirrors both ways with a folder of the same name in your Loka: files added on the PC upload, files added on the phone download, and a file that changed on both sides keeps both copies
+- **Send with Tuloka** — an Explorer right-click entry (per-user, no admin) that drops a file or folder into Tuloka Drop without opening the app
 - **Multiple Lokas**, transfers with pause/resume, duplicate detection
 - **Android and desktop** (Windows, Linux, macOS) from one codebase
 

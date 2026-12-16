@@ -30,4 +30,8 @@ class DesktopPlatformCapabilities(networkMonitor: DesktopNetworkMonitor) : Platf
     override val usesRemoteControl: Boolean = false
 
     override val usesPointerSelection: Boolean = true
+
+    override val supportsSyncedFolder: Boolean = true
+
+    override val supportsSharedLoka: Boolean = true
 }

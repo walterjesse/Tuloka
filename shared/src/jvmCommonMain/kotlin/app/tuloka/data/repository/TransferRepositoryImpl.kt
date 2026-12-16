@@ -17,12 +17,14 @@ import app.tuloka.data.local.dao.TransferDao
 import app.tuloka.data.local.entity.TransferEntity
 import app.tuloka.data.mapper.toDomain
 import app.tuloka.domain.model.BackupState
+import app.tuloka.domain.model.LokaPermission
 import app.tuloka.domain.model.TransferProgress
 import app.tuloka.domain.model.TransferSection
 import app.tuloka.domain.model.TransferState
 import app.tuloka.domain.model.TransferTask
 import app.tuloka.domain.model.TransferType
 import app.tuloka.domain.repository.SettingsRepository
+import app.tuloka.domain.repository.SharedLokaRepository
 import app.tuloka.domain.repository.TransferRepository
 import app.tuloka.domain.usecase.ValidateUploadUseCase
 import kotlinx.coroutines.flow.Flow
@@ -44,8 +46,23 @@ class TransferRepositoryImpl(
     private val storageInspector: StorageInspector,
     private val backupSessionTracker: BackupSessionTracker,
     private val driveKeys: DriveKeys,
-    private val missingSourceCleaner: MissingSourceCleaner
+    private val missingSourceCleaner: MissingSourceCleaner,
+    private val activeChannel: ActiveChannel,
+    private val sharedLoka: SharedLokaRepository
 ) : TransferRepository {
+
+    private suspend fun may(permission: LokaPermission, folderId: String? = null): Boolean =
+        sharedLoka.can(activeChannel.id(), permission, folderId)
+
+    /** A batch touches several folders, so each one has to allow the action on its own. */
+    private suspend fun mayIn(permission: LokaPermission, fileIds: List<String>): Boolean {
+        val chatId = activeChannel.id()
+        return fileIds.chunked(SQL_BATCH)
+            .flatMap { fileDao.byIds(it) }
+            .mapNotNull { it.folderId }
+            .distinct()
+            .all { sharedLoka.can(chatId, permission, it) }
+    }
 
     private val enqueueLock = Mutex()
 
@@ -77,20 +94,29 @@ class TransferRepositoryImpl(
             .map { TransferProgress(it.count, it.totalBytes, it.doneBytes) }
             .distinctUntilChanged()
 
+    override fun observeActiveSpeed(chatId: Long?): Flow<Long> =
+        transferDao.observeActiveSpeed(chatId).distinctUntilChanged()
+
     override fun observeActiveForFile(fileId: String): Flow<TransferTask?> =
         transferDao.observeActiveForFile(fileId).map { it?.toDomain() }
 
     override fun observeActiveDownloads(): Flow<List<TransferTask>> =
         transferDao.observeActiveDownloads().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun enqueueUpload(fileId: String, priority: Int): AppResult<String> =
-        enqueue(fileId, TransferType.UPLOAD, priority)
+    override suspend fun enqueueUpload(fileId: String, priority: Int): AppResult<String> {
+        val folderId = fileDao.byId(fileId)?.folderId
+        if (!may(LokaPermission.UPLOAD, folderId)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
+        return enqueue(fileId, TransferType.UPLOAD, priority)
+    }
 
     /**
      * Orphans whose bytes exist are queued again; ones with nothing on disk or in Telegram are
      * dropped.
      */
     override suspend fun enqueuePendingUploads(): AppResult<Int> {
+        if (!may(LokaPermission.UPLOAD)) return AppResult.Success(0)
         missingSourceCleaner.sweep()
         val chatId = settingsRepository.preferences.first().storageChatId
         val pending = fileDao.localOnlyFileIds(chatId)
@@ -112,13 +138,22 @@ class TransferRepositoryImpl(
                 phantoms.chunked(SQL_BATCH).forEach { fileDao.deleteByIds(it) }
             }
         }
+        // A folder exception can still forbid one of them, so each file is checked on its own.
+        val allowed = mutableListOf<String>()
+        for (id in pending + requeue) {
+            val folderId = fileDao.byId(id)?.folderId
+            if (may(LokaPermission.UPLOAD, folderId)) allowed += id
+        }
         return AppResult.Success(
-            enqueueBatch(pending + requeue, TransferType.UPLOAD, sessionId = null)
+            enqueueBatch(allowed, TransferType.UPLOAD, sessionId = null)
         )
     }
 
     override suspend fun enqueueDownload(fileId: String, priority: Int): AppResult<String> {
         val entity = fileDao.byId(fileId) ?: return AppResult.Failure(AppError.NotFound)
+        if (!may(LokaPermission.DOWNLOAD, entity.folderId)) {
+            return AppResult.Failure(AppError.PermissionDenied("download"))
+        }
         if (entity.remoteFileId == null) {
             return AppResult.Failure(AppError.NoRemoteCopy)
         }
@@ -147,14 +182,23 @@ class TransferRepositoryImpl(
         fileId: String,
         sessionId: String,
         priority: Int = 0
-    ): AppResult<String> = enqueue(fileId, TransferType.BACKUP, priority, sessionId)
+    ): AppResult<String> {
+        val folderId = fileDao.byId(fileId)?.folderId
+        if (!may(LokaPermission.UPLOAD, folderId)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
+        return enqueue(fileId, TransferType.BACKUP, priority, sessionId)
+    }
 
     override suspend fun enqueueBackupBatch(
         fileIds: List<String>,
         sessionId: String
-    ): AppResult<Int> = AppResult.Success(
-        enqueueBatch(fileIds, TransferType.BACKUP, sessionId)
-    )
+    ): AppResult<Int> {
+        if (!may(LokaPermission.UPLOAD) || !mayIn(LokaPermission.UPLOAD, fileIds)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
+        return AppResult.Success(enqueueBatch(fileIds, TransferType.BACKUP, sessionId))
+    }
 
     private suspend fun enqueueBatch(
         fileIds: List<String>,

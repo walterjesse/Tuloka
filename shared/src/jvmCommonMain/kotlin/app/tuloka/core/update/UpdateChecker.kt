@@ -12,7 +12,8 @@ import java.net.URL
  * page.
  */
 class UpdateChecker(
-    private val currentVersion: String
+    private val currentVersion: String,
+    private val releasesUrl: String = RELEASES_URL
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -39,7 +40,7 @@ class UpdateChecker(
     }
 
     private fun fetchLatest(): String {
-        val connection = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
+        val connection = (URL(releasesUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
@@ -75,7 +76,7 @@ class UpdateChecker(
     private companion object {
         const val TAG = "UpdateChecker"
         const val RELEASES_URL =
-            "https://api.github.com/repos/Mahmud0808/Tuloka/releases/latest"
+            "https://api.github.com/repos/walterjesse/Tuloka/releases/latest"
         const val USER_AGENT = "Tuloka"
         const val TIMEOUT_MS = 15_000
     }

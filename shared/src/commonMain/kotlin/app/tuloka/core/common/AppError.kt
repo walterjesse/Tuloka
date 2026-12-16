@@ -25,6 +25,9 @@ sealed interface AppError {
 
     data class PermissionDenied(val permission: String? = null) : AppError
 
+    /** The Loka must be encrypted with a backed-up key before sharing rules or invites can be used. */
+    data object EncryptionRequired : AppError
+
     data object NotFound : AppError
 
     data object FolderNameTaken : AppError

@@ -12,6 +12,7 @@ import app.tuloka.data.remote.telegram.ManifestCodec
 import app.tuloka.data.repository.ActiveChannel
 import app.tuloka.data.repository.FakeSettings
 import app.tuloka.data.repository.FolderPathResolver
+import app.tuloka.data.repository.PermissiveLokaAccess
 import app.tuloka.domain.model.BackupState
 import app.tuloka.domain.model.FileCategory
 import app.tuloka.domain.model.TransferState
@@ -200,6 +201,7 @@ class BackupHoldDrainTest {
         )
         val executor = TransferExecutor(
             messages = namedErrorMessages(),
+            sharedLoka = PermissiveLokaAccess(),
             storagePaths = unused(),
             telegramClient = unused(),
             transferDao = transfers,

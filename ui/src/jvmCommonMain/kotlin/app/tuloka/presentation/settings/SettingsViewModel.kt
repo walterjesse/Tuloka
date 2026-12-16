@@ -26,6 +26,7 @@ import app.tuloka.domain.repository.ChannelRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.KeyBackupRepository
 import app.tuloka.domain.repository.SettingsRepository
+import app.tuloka.domain.repository.SyncFolderRepository
 import app.tuloka.domain.repository.SyncRepository
 import app.tuloka.domain.repository.TelegramAuthRepository
 import app.tuloka.domain.repository.TransferRepository
@@ -86,7 +87,8 @@ class SettingsViewModel(
     private val spaceCleanupScheduler: SpaceCleanupScheduler,
     private val transferRepository: TransferRepository,
     private val networkMonitor: NetworkMonitor,
-    private val powerMonitor: PowerMonitor
+    private val powerMonitor: PowerMonitor,
+    private val syncFolderRepository: SyncFolderRepository
 ) : ViewModel() {
 
     private val user = MutableStateFlow<TelegramUser?>(null)
@@ -103,6 +105,12 @@ class SettingsViewModel(
     private val _keyBackupWorking = MutableStateFlow(false)
     val keyBackupWorking: StateFlow<Boolean> = _keyBackupWorking.asStateFlow()
 
+    private val syncFolderState = combine(
+        syncFolderRepository.config,
+        syncFolderRepository.report,
+        syncFolderRepository.syncing
+    ) { config, report, syncing -> Triple(config, report, syncing) }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.preferences,
         user,
@@ -117,6 +125,12 @@ class SettingsViewModel(
             cacheStats = cacheStats,
             syncing = syncing,
             loading = false
+        )
+    }.combine(syncFolderState) { state, (config, report, folderSyncing) ->
+        state.copy(
+            syncFolder = config,
+            syncReport = report,
+            syncFolderSyncing = folderSyncing
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -135,6 +149,29 @@ class SettingsViewModel(
             is AppResult.Success -> user.value = result.value
             is AppResult.Failure -> Unit
         }
+    }
+
+    /** Turning the mirror on syncs straight away so the first run is not a wait. */
+    fun setSyncFolderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            syncFolderRepository.setEnabled(enabled)
+            if (enabled) syncFolderRepository.runOnce()
+        }
+    }
+
+    fun setSyncFolderPath(path: String) {
+        viewModelScope.launch {
+            syncFolderRepository.setLocalPath(path)
+            syncFolderRepository.runOnce()
+        }
+    }
+
+    fun syncFolderNow() {
+        viewModelScope.launch { syncFolderRepository.runOnce() }
+    }
+
+    fun setExplorerMenuEnabled(enabled: Boolean) {
+        update { it.copy(explorerMenuEnabled = enabled) }
     }
 
     fun update(transform: (UserPreferences) -> UserPreferences) {
@@ -297,7 +334,12 @@ class SettingsViewModel(
 
     private fun setEncryptUploads(encrypt: Boolean) {
         val chatId = currentDrive.value?.chatId ?: return
-        viewModelScope.launch { channelRepository.setEncryptUploads(chatId, encrypt) }
+        viewModelScope.launch {
+            val result = channelRepository.setEncryptUploads(chatId, encrypt)
+            if (result is AppResult.Failure) {
+                _messages.tryEmit(result.error.toUiText())
+            }
+        }
     }
 
     private val _keyHint = MutableStateFlow<KeyHint>(KeyHint.Unknown)

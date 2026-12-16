@@ -86,6 +86,12 @@ interface TelegramClient {
      */
     suspend fun ensureStorageChat(knownChatId: Long?): Long
 
+    /** Everyone in the group, for the shared-Loka member list; empty when TDLib cannot tell. */
+    suspend fun chatMembers(chatId: Long): List<TelegramMember>
+
+    /** An invite link for someone to join the group; null when the account may not create one. */
+    suspend fun createInviteLink(chatId: Long, name: String, expiryDays: Int?): String?
+
     /** Cancelling the collection aborts the upload and deletes the pending message. */
     fun uploadDocument(
         chatId: Long,

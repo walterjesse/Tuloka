@@ -199,6 +199,15 @@ class SettingsRepositoryImpl(
             dropWifiOnly = this[PreferenceKeys.DROP_WIFI_ONLY] ?: defaults.dropWifiOnly,
             dropLastSeenAt = this[PreferenceKeys.DROP_LAST_SEEN_AT] ?: defaults.dropLastSeenAt,
             dropNotified = this[PreferenceKeys.DROP_NOTIFIED] ?: defaults.dropNotified,
+            syncFolderEnabled = this[PreferenceKeys.SYNC_FOLDER_ENABLED]
+                ?: defaults.syncFolderEnabled,
+            syncFolderPath = this[PreferenceKeys.SYNC_FOLDER_PATH] ?: defaults.syncFolderPath,
+            syncFolderRemoteId = this[PreferenceKeys.SYNC_FOLDER_REMOTE_ID]
+                ?: defaults.syncFolderRemoteId,
+            syncFolderLastSyncAt = this[PreferenceKeys.SYNC_FOLDER_LAST_SYNC_AT]
+                ?: defaults.syncFolderLastSyncAt,
+            explorerMenuEnabled = this[PreferenceKeys.EXPLORER_MENU_ENABLED]
+                ?: defaults.explorerMenuEnabled,
             transferConcurrency = this[PreferenceKeys.TRANSFER_CONCURRENCY]
                 ?: defaults.transferConcurrency,
             transferRetryCount = this[PreferenceKeys.TRANSFER_RETRY_COUNT]
@@ -286,6 +295,11 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.DROP_WIFI_ONLY] = prefs.dropWifiOnly
         this[PreferenceKeys.DROP_LAST_SEEN_AT] = prefs.dropLastSeenAt
         this[PreferenceKeys.DROP_NOTIFIED] = prefs.dropNotified
+        this[PreferenceKeys.SYNC_FOLDER_ENABLED] = prefs.syncFolderEnabled
+        this[PreferenceKeys.SYNC_FOLDER_PATH] = prefs.syncFolderPath
+        this[PreferenceKeys.SYNC_FOLDER_REMOTE_ID] = prefs.syncFolderRemoteId
+        this[PreferenceKeys.SYNC_FOLDER_LAST_SYNC_AT] = prefs.syncFolderLastSyncAt
+        this[PreferenceKeys.EXPLORER_MENU_ENABLED] = prefs.explorerMenuEnabled
         this[PreferenceKeys.TRANSFER_CONCURRENCY] = prefs.transferConcurrency
         this[PreferenceKeys.TRANSFER_RETRY_COUNT] = prefs.transferRetryCount
         this[PreferenceKeys.ALLOW_METERED_TRANSFERS] = prefs.allowMeteredTransfers

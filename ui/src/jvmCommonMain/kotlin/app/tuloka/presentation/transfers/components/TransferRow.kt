@@ -36,14 +36,12 @@ import app.tuloka.domain.model.TransferState
 import app.tuloka.domain.model.TransferTask
 import app.tuloka.domain.model.TransferType
 import app.tuloka.presentation.common.Formatters
+import app.tuloka.presentation.common.etaText
 import app.tuloka.presentation.components.IconTooltip
 import app.tuloka.presentation.transfers.TransferThumbnail
 import app.tuloka.resources.Res
 import app.tuloka.resources.common_cancel
 import app.tuloka.resources.common_dismiss
-import app.tuloka.resources.transfer_eta_hours
-import app.tuloka.resources.transfer_eta_minutes
-import app.tuloka.resources.transfer_eta_seconds
 import app.tuloka.resources.transfer_stage_joining
 import app.tuloka.resources.transfer_stage_sealing
 import app.tuloka.resources.transfer_stage_verifying
@@ -185,10 +183,5 @@ private fun transferRate(transfer: TransferTask): String {
     if (transfer.state != TransferState.RUNNING || transfer.speedBytesPerSecond <= 0) return ""
     val speed = Formatters.speed(transfer.speedBytesPerSecond)
     val seconds = transfer.etaSeconds ?: return speed
-    val eta = when {
-        seconds < 60 -> stringResource(Res.string.transfer_eta_seconds, seconds)
-        seconds < 3600 -> stringResource(Res.string.transfer_eta_minutes, seconds / 60, seconds % 60)
-        else -> stringResource(Res.string.transfer_eta_hours, seconds / 3600, (seconds % 3600) / 60)
-    }
-    return "$speed · $eta"
+    return "$speed · ${etaText(seconds)}"
 }

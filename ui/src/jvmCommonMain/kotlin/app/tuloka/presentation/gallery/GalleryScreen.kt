@@ -100,6 +100,7 @@ import app.tuloka.presentation.components.RefreshAction
 import app.tuloka.presentation.components.RefreshableContent
 import app.tuloka.presentation.components.RenameDialog
 import app.tuloka.presentation.components.SortMenu
+import app.tuloka.presentation.components.WheelScrollTarget
 import app.tuloka.presentation.components.glass.GlassScaffold
 import app.tuloka.presentation.components.glass.GlassToolbarItem
 import app.tuloka.presentation.components.glass.GlassToolbarTitle
@@ -242,6 +243,7 @@ fun GalleryScreen(
         LazyGridState()
     }
     val scrolled = if (state.viewMode == ViewMode.LIST) mediaListState else mediaGridState
+    WheelScrollTarget(scrolled)
     if (state.viewMode == ViewMode.LIST) {
         mediaListState.rememberPosition(viewModel.listPosition, media.itemCount)
     } else {

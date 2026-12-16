@@ -13,11 +13,15 @@ import app.tuloka.domain.model.DriveFile
 import app.tuloka.domain.model.FileCategory
 import app.tuloka.domain.model.FileQuerySpec
 import app.tuloka.domain.model.FileSortField
+import app.tuloka.data.repository.ActiveChannel
 import app.tuloka.domain.model.LinkMetadata
+import app.tuloka.domain.model.LokaAccess
+import app.tuloka.domain.model.LokaPermission
 import app.tuloka.domain.model.SortDirection
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.PlaybackPositionRepository
 import app.tuloka.domain.repository.SettingsRepository
+import app.tuloka.domain.repository.SharedLokaRepository
 import app.tuloka.domain.repository.TransferRepository
 import app.tuloka.domain.repository.TrashRepository
 import app.tuloka.presentation.common.UiText
@@ -71,10 +75,24 @@ class PreviewViewModel(
     private val mediaSourceFactory: MediaSourceFactory,
     private val localStreamServer: LocalStreamServer,
     private val notices: UserNotices,
-    private val playbackPositions: PlaybackPositionRepository
+    private val playbackPositions: PlaybackPositionRepository,
+    private val sharedLoka: SharedLokaRepository,
+    private val activeChannel: ActiveChannel
 ) : ViewModel() {
 
     private val route: Route.Preview = savedStateHandle.toRoute()
+
+    /** Hides the actions this person's role would be refused for. */
+    private val lokaAccess: Flow<LokaAccess> = activeChannel.observe()
+        .flatMapLatest { chatId -> sharedLoka.observeAccess(chatId) }
+
+    val canDownload: StateFlow<Boolean> = lokaAccess
+        .map { it.allows(LokaPermission.DOWNLOAD) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val canTrash: StateFlow<Boolean> = lokaAccess
+        .map { it.allows(LokaPermission.DELETE) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private val _uiState = MutableStateFlow(PreviewUiState())
     val uiState: StateFlow<PreviewUiState> = _uiState.asStateFlow()

@@ -13,6 +13,7 @@ import app.tuloka.presentation.platform.DeviceOwnerGate
 import app.tuloka.presentation.platform.FilePicker
 import app.tuloka.presentation.platform.FileSharer
 import app.tuloka.presentation.platform.FolderPicker
+import app.tuloka.desktop.integration.WindowsExplorerMenu
 import app.tuloka.presentation.platform.ImagePicker
 import app.tuloka.presentation.platform.LocalAppIcon
 import app.tuloka.presentation.platform.LocalAppVersion
@@ -23,6 +24,8 @@ import app.tuloka.presentation.platform.LocalFilePicker
 import app.tuloka.presentation.platform.LocalFileRevealer
 import app.tuloka.presentation.platform.LocalFileSharer
 import app.tuloka.presentation.platform.LocalImageClipboard
+import app.tuloka.presentation.platform.LocalTextClipboard
+import app.tuloka.presentation.platform.LocalExplorerMenu
 import app.tuloka.presentation.platform.LocalFolderPicker
 import app.tuloka.presentation.platform.LocalImagePicker
 import app.tuloka.presentation.platform.LocalLauncherIconOptions
@@ -78,6 +81,7 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
             runCatching { Desktop.getDesktop().browse(URI(url)) }
         }
     }
+    val explorerMenu = remember { WindowsExplorerMenu() }
     val folderPicker = remember {
         FolderPicker { onPicked ->
             thread {
@@ -147,6 +151,7 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         }
     }
     val imageClipboard = remember { DesktopImageClipboard() }
+    val textClipboard = remember { DesktopTextClipboard() }
     val deleteConsentLauncher = remember {
         DeleteConsentLauncher { _, onResult -> onResult(true) }
     }
@@ -180,11 +185,13 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         LocalUrlOpener provides urlOpener,
         LocalTelegramLinkOpener provides telegramLinkOpener,
         LocalFolderPicker provides folderPicker,
+        LocalExplorerMenu provides explorerMenu,
         LocalFilePicker provides filePicker,
         LocalImagePicker provides imagePicker,
         LocalMultiFilePicker provides multiFilePicker,
         LocalFileSharer provides fileSharer,
         LocalImageClipboard provides imageClipboard,
+        LocalTextClipboard provides textClipboard,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,
         LocalPermissionRequester provides permissionRequester,
         LocalSystemScreens provides systemScreens,

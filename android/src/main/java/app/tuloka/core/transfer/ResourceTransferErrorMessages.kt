@@ -56,6 +56,15 @@ class ResourceTransferErrorMessages(
     override val unexpected: String
         get() = context.getString(R.string.transfer_error_unexpected)
 
+    override val permissionDenied: String
+        get() = context.getString(R.string.transfer_error_permission_denied)
+
+    override val rateLimited: String
+        get() = context.getString(R.string.transfer_error_rate_limited)
+
+    override fun rateLimitedFor(seconds: Int): String =
+        context.getString(R.string.transfer_error_rate_limited_for, seconds.toString())
+
     override fun destinationFull(neededBytes: Long): String = context.getString(
         R.string.transfer_error_destination_full,
         Formatter.formatFileSize(context, neededBytes)

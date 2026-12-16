@@ -21,6 +21,9 @@ interface TransferRepository {
 
     fun observeActiveProgress(chatId: Long? = null): Flow<TransferProgress>
 
+    /** Bytes per second summed over running transfers, for a queue-wide estimate. */
+    fun observeActiveSpeed(chatId: Long? = null): Flow<Long>
+
     fun observeActiveForFile(fileId: String): Flow<TransferTask?>
 
     fun observeActiveDownloads(): Flow<List<TransferTask>>

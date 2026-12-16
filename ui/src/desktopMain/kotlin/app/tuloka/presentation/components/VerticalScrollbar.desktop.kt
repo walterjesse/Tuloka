@@ -1,6 +1,7 @@
 package app.tuloka.presentation.components
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.v2.ScrollbarAdapter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,18 +18,23 @@ import androidx.compose.foundation.VerticalScrollbar as FoundationVerticalScroll
 
 @Composable
 actual fun BoxScope.VerticalScrollbar(state: ScrollState, padding: PaddingValues) =
-    VerticalOverlay(rememberScrollbarAdapter(state), padding)
+    VerticalOverlay(rememberScrollbarAdapter(state), state, padding)
 
 @Composable
 actual fun BoxScope.VerticalScrollbar(state: LazyListState, padding: PaddingValues) =
-    VerticalOverlay(rememberScrollbarAdapter(state), padding)
+    VerticalOverlay(rememberScrollbarAdapter(state), state, padding)
 
 @Composable
 actual fun BoxScope.VerticalScrollbar(state: LazyGridState, padding: PaddingValues) =
-    VerticalOverlay(rememberScrollbarAdapter(state), padding)
+    VerticalOverlay(rememberScrollbarAdapter(state), state, padding)
 
 @Composable
-private fun BoxScope.VerticalOverlay(adapter: ScrollbarAdapter, padding: PaddingValues) {
+private fun BoxScope.VerticalOverlay(
+    adapter: ScrollbarAdapter,
+    state: ScrollableState,
+    padding: PaddingValues
+) {
+    WheelScrollTarget(state)
     Box(
         modifier = Modifier.matchParentSize().padding(padding),
         contentAlignment = Alignment.CenterEnd

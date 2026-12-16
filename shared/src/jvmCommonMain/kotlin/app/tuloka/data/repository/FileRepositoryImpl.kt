@@ -38,6 +38,7 @@ import app.tuloka.domain.model.BackupState
 import app.tuloka.domain.model.DriveFile
 import app.tuloka.domain.model.DriveFolder
 import app.tuloka.domain.model.FileCategory
+import app.tuloka.domain.model.LokaPermission
 import app.tuloka.domain.model.FileQuerySpec
 import app.tuloka.domain.model.FileSortField
 import app.tuloka.domain.model.GalleryDay
@@ -47,6 +48,7 @@ import app.tuloka.domain.model.MediaAlbum
 import app.tuloka.domain.model.SortDirection
 import app.tuloka.domain.model.StorageSlice
 import app.tuloka.domain.repository.FileRepository
+import app.tuloka.domain.repository.SharedLokaRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.usecase.FolderCycleCheck
 import java.io.File
@@ -77,8 +79,22 @@ class FileRepositoryImpl(
     private val driveKeys: DriveKeys,
     private val settingsRepository: SettingsRepository,
     private val fileImporter: FileImporter,
-    private val mediaMetadataExtractor: MediaMetadataExtractor
+    private val mediaMetadataExtractor: MediaMetadataExtractor,
+    private val sharedLoka: SharedLokaRepository
 ) : FileRepository {
+
+    /** Renaming, moving, hiding and copying all change what the group sees, like an upload. */
+    private suspend fun mayEdit(folderId: String?): Boolean =
+        sharedLoka.can(activeChannel.id(), LokaPermission.UPLOAD, folderId)
+
+    private suspend fun mayEditAll(ids: List<String>): Boolean {
+        val chatId = activeChannel.id()
+        return ids.chunked(SQL_BATCH)
+            .flatMap { fileDao.byIds(it) }
+            .map { it.folderId }
+            .distinct()
+            .all { sharedLoka.can(chatId, LokaPermission.UPLOAD, it) }
+    }
 
     override suspend fun resolveImportFolder(relativePath: String, parentId: String?): String? =
         if (relativePath.isBlank()) {
@@ -97,84 +113,154 @@ class FileRepositoryImpl(
         fileImporter.sweepOrphans(fileDao.allLocalPaths().toSet())
     }
 
+    /** Rebuilds the pager whenever the person's folder rules change. */
+    private fun aclScope(chatId: Long?): Flow<Pair<Set<String>, Boolean>> =
+        combine(
+            sharedLoka.observeHiddenFolders(chatId),
+            sharedLoka.observeAccess(chatId)
+        ) { hidden, access -> hidden to !access.allows(LokaPermission.VIEW_FILES) }
+
+    private fun FileQuerySpec.scoped(
+        chatId: Long?,
+        scope: Pair<Set<String>, Boolean>
+    ): FileQuerySpec = copy(
+        chatId = chatId,
+        excludedFolderIds = scope.first,
+        viewDenied = scope.second
+    )
+
     override fun pagedFiles(spec: FileQuerySpec): Flow<PagingData<DriveFile>> =
         activeChannel.observe().flatMapLatest { chatId ->
-            Pager(
-                config = PagingConfig(
-                    pageSize = 60,
-                    prefetchDistance = 120,
-                    enablePlaceholders = true,
-                    jumpThreshold = 240
-                ),
-                pagingSourceFactory = {
-                    OffsetRefreshPagingSource(
-                        fileDao.pagingSource(FileQueryBuilder.build(spec.copy(chatId = chatId)))
-                    )
-                }
-            ).flow.map { paging -> paging.map { it.toDomain() } }
+            aclScope(chatId).flatMapLatest { scope ->
+                val scoped = spec.scoped(chatId, scope)
+                Pager(
+                    config = PagingConfig(
+                        pageSize = 60,
+                        prefetchDistance = 120,
+                        enablePlaceholders = true,
+                        jumpThreshold = 240
+                    ),
+                    pagingSourceFactory = {
+                        OffsetRefreshPagingSource(
+                            fileDao.pagingSource(FileQueryBuilder.build(scoped))
+                        )
+                    }
+                ).flow.map { paging -> paging.map { it.toDomain() } }
+            }
         }
 
     override fun pagedGallery(spec: FileQuerySpec): Flow<PagingData<GalleryEntry>> =
         activeChannel.observe().flatMapLatest { chatId ->
-            Pager(
-                config = PagingConfig(
-                    pageSize = 90,
-                    prefetchDistance = 180,
-                    enablePlaceholders = true,
-                    jumpThreshold = 360
-                ),
-                pagingSourceFactory = {
-                    OffsetRefreshPagingSource(
-                        fileDao.galleryPagingSource(
-                            FileQueryBuilder.buildGallery(spec.copy(chatId = chatId))
+            aclScope(chatId).flatMapLatest { scope ->
+                val scoped = spec.scoped(chatId, scope)
+                Pager(
+                    config = PagingConfig(
+                        pageSize = 90,
+                        prefetchDistance = 180,
+                        enablePlaceholders = true,
+                        jumpThreshold = 360
+                    ),
+                    pagingSourceFactory = {
+                        OffsetRefreshPagingSource(
+                            fileDao.galleryPagingSource(FileQueryBuilder.buildGallery(scoped))
                         )
-                    )
-                }
-            ).flow.map { paging ->
-                paging.map { row ->
-                    row.file?.let { GalleryEntry.Item(it.toDomain()) }
-                        ?: GalleryEntry.Day(dayStartOf(row.day))
+                    }
+                ).flow.map { paging ->
+                    paging.map { row ->
+                        row.file?.let { GalleryEntry.Item(it.toDomain()) }
+                            ?: GalleryEntry.Day(dayStartOf(row.day))
+                    }
                 }
             }
         }
 
     override fun observeAlbums(sortField: FileSortField, direction: SortDirection): Flow<List<MediaAlbum>> =
-        observeMediaAlbums { chatId -> FileQueryBuilder.buildAlbums(chatId, sortField, direction) }
+        observeMediaAlbums { chatId, hidden, denied ->
+            FileQueryBuilder.buildAlbums(chatId, sortField, direction, hidden, denied)
+        }
 
     override fun observeHiddenAlbums(
         sortField: FileSortField,
         direction: SortDirection
     ): Flow<List<MediaAlbum>> =
-        observeMediaAlbums { chatId -> FileQueryBuilder.buildHiddenAlbums(chatId, sortField, direction) }
+        observeMediaAlbums { chatId, hidden, denied ->
+            FileQueryBuilder.buildHiddenAlbums(chatId, sortField, direction, hidden, denied)
+        }
 
     override fun observeArchivedAlbums(
         sortField: FileSortField,
         direction: SortDirection
     ): Flow<List<MediaAlbum>> =
-        observeMediaAlbums { chatId -> FileQueryBuilder.buildArchivedAlbums(chatId, sortField, direction) }
+        observeMediaAlbums { chatId, hidden, denied ->
+            FileQueryBuilder.buildArchivedAlbums(chatId, sortField, direction, hidden, denied)
+        }
 
     override fun observeFavoritesAlbum(sortField: FileSortField): Flow<MediaAlbum?> =
-        observeMediaAlbums { chatId -> FileQueryBuilder.buildFavoritesAlbum(chatId, sortField) }
-            .map { albums -> albums.firstOrNull()?.copy(favorites = true) }
+        observeMediaAlbums { chatId, hidden, denied ->
+            FileQueryBuilder.buildFavoritesAlbum(chatId, sortField, hidden, denied)
+        }.map { albums -> albums.firstOrNull()?.copy(favorites = true) }
 
-    private fun observeMediaAlbums(query: (Long?) -> RoomRawQuery): Flow<List<MediaAlbum>> =
+    private fun observeMediaAlbums(
+        query: (Long?, Set<String>, Boolean) -> RoomRawQuery
+    ): Flow<List<MediaAlbum>> =
         activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeMediaAlbums(query(chatId)).map { rows -> rows.map { it.toDomain() } }
+            aclScope(chatId).flatMapLatest { scope ->
+                fileDao.observeMediaAlbums(query(chatId, scope.first, scope.second))
+                    .map { rows -> rows.map { it.toDomain() } }
+            }
         }
 
     override fun galleryDays(spec: FileQuerySpec): Flow<List<GalleryDay>> =
         activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeGalleryDays(FileQueryBuilder.buildGalleryDays(spec.copy(chatId = chatId)))
-                .map { rows -> rows.map { GalleryDay(dayStartOf(it.day), it.count) } }
+            aclScope(chatId).flatMapLatest { scope ->
+                val scoped = spec.scoped(chatId, scope)
+                fileDao.observeGalleryDays(FileQueryBuilder.buildGalleryDays(scoped))
+                    .map { rows -> rows.map { GalleryDay(dayStartOf(it.day), it.count) } }
+            }
         }
 
     private fun dayStartOf(day: String): Long =
         LocalDate.parse(day).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
+    private fun scopedFiles(query: (Long?) -> Flow<List<FileEntity>>): Flow<List<DriveFile>> =
+        activeChannel.observe().flatMapLatest { chatId ->
+            combine(
+                query(chatId),
+                sharedLoka.observeHiddenFolders(chatId),
+                sharedLoka.observeAccess(chatId)
+            ) { list, hidden, access ->
+                when {
+                    // No seeing-files right means no rows at all, whatever the folder.
+                    !access.allows(LokaPermission.VIEW_FILES) -> list.take(0)
+                    hidden.isEmpty() -> list
+                    else -> list.filter { it.folderId !in hidden }
+                }
+            }.map { list -> list.map { it.toDomain() } }
+        }
+
+    private fun scopedFolders(
+        query: (Long?) -> Flow<List<DriveFolder>>
+    ): Flow<List<DriveFolder>> =
+        activeChannel.observe().flatMapLatest { chatId ->
+            combine(
+                query(chatId),
+                sharedLoka.observeHiddenFolders(chatId),
+                sharedLoka.observeAccess(chatId)
+            ) { list, hidden, access ->
+                when {
+                    !access.allows(LokaPermission.VIEW_FILES) -> emptyList()
+                    hidden.isEmpty() -> list
+                    else -> list.filter { it.id !in hidden }
+                }
+            }
+        }
+
     override fun observeFiles(spec: FileQuerySpec): Flow<List<DriveFile>> =
         activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeList(FileQueryBuilder.build(spec.copy(chatId = chatId)))
-                .map { list -> list.map { it.toDomain() } }
+            aclScope(chatId).flatMapLatest { scope ->
+                fileDao.observeList(FileQueryBuilder.build(spec.scoped(chatId, scope)))
+                    .map { list -> list.map { it.toDomain() } }
+            }
         }
 
     override suspend fun fileIdsInTree(folderId: String): List<String> {
@@ -205,9 +291,23 @@ class FileRepositoryImpl(
         rowsByIds(ids).map { it.toDomain() }
 
     override fun observeRecent(limit: Int): Flow<List<DriveFile>> =
-        activeChannel.observe().flatMapLatest { chatId ->
-            fileDao.observeRecent(limit, chatId).map { list -> list.map { it.toDomain() } }
-        }
+        scopedFiles { chatId -> fileDao.observeRecent(limit, chatId) }
+
+    override fun observeDuplicateFiles(chatId: Long?): Flow<List<DriveFile>> =
+        (if (chatId != null) flowOf(chatId) else activeChannel.observe())
+            .flatMapLatest { id ->
+                combine(
+                    fileDao.observeDuplicateFiles(id),
+                    sharedLoka.observeHiddenFolders(id),
+                    sharedLoka.observeAccess(id)
+                ) { list, hidden, access ->
+                    when {
+                        !access.allows(LokaPermission.VIEW_FILES) -> list.take(0)
+                        hidden.isEmpty() -> list
+                        else -> list.filter { it.folderId !in hidden }
+                    }
+                }.map { list -> list.map { it.toDomain() } }
+            }
 
     override fun observeFolders(
         parentId: String?,
@@ -217,8 +317,18 @@ class FileRepositoryImpl(
         sortDirection: SortDirection
     ): Flow<List<DriveFolder>> =
         activeChannel.observe().flatMapLatest { chatId ->
-            folderDao.observeChildrenWithCountsScoped(parentId, chatId, showHidden, showArchived)
-                .map { list -> list.map { it.toDomain() }.sortedBy(sortField, sortDirection) }
+            combine(
+                folderDao.observeChildrenWithCountsScoped(parentId, chatId, showHidden, showArchived),
+                // A folder the person may not see never reaches a listing, nor the total it feeds.
+                sharedLoka.observeHiddenFolders(chatId),
+                sharedLoka.observeAccess(chatId)
+            ) { list, hidden, access ->
+                when {
+                    !access.allows(LokaPermission.VIEW_FILES) -> list.take(0)
+                    hidden.isEmpty() -> list
+                    else -> list.filter { it.folder.id !in hidden }
+                }
+            }.map { list -> list.map { it.toDomain() }.sortedBy(sortField, sortDirection) }
         }
 
     /**
@@ -247,7 +357,7 @@ class FileRepositoryImpl(
         showArchived: Boolean,
         underFolderId: String?
     ): Flow<List<DriveFolder>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scopedFolders { chatId ->
             folderDao.observeMatchingWithCountsScoped(
                 pattern = "%${escapeLike(nameQuery)}%",
                 chatId = chatId,
@@ -274,12 +384,12 @@ class FileRepositoryImpl(
     override suspend fun getFolder(id: String): DriveFolder? = folderDao.byIdWithCount(id)?.toDomain()
 
     override fun observeFavoriteFolders(): Flow<List<DriveFolder>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scopedFolders { chatId ->
             folderDao.observeFavorites(chatId).map { list -> list.map { it.toDomain() } }
         }
 
     override fun observeAvailableOfflineFolders(): Flow<List<DriveFolder>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scopedFolders { chatId ->
             folderDao.observeAvailableOffline(chatId).map { list -> list.map { it.toDomain() } }
         }
 
@@ -289,12 +399,12 @@ class FileRepositoryImpl(
         }
 
     override fun observeArchivedFolders(): Flow<List<DriveFolder>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scopedFolders { chatId ->
             folderDao.observeArchived(chatId).map { list -> list.map { it.toDomain() } }
         }
 
     override fun observeHiddenFolders(): Flow<List<DriveFolder>> =
-        activeChannel.observe().flatMapLatest { chatId ->
+        scopedFolders { chatId ->
             folderDao.observeHidden(chatId).map { list -> list.map { it.toDomain() } }
         }
 
@@ -305,6 +415,10 @@ class FileRepositoryImpl(
         fileDao.idsNamedInFolder(folderId, name, activeChannel.id())
 
     override suspend fun createFolder(parentId: String?, name: String): AppResult<DriveFolder> {
+        // A new folder is published to the group, so it needs the same right as an upload.
+        if (!sharedLoka.can(activeChannel.id(), LokaPermission.UPLOAD, parentId)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
         val sanitized = FileNameUtils.sanitize(name)
         val siblings = folderDao.namesIn(parentId, activeChannel.id())
         if (siblings.any { it.equals(sanitized, ignoreCase = true) }) {
@@ -327,6 +441,7 @@ class FileRepositoryImpl(
 
     override suspend fun renameFile(id: String, newName: String): AppResult<Unit> {
         val file = fileDao.byId(id) ?: return AppResult.Failure(AppError.NotFound)
+        if (!mayEdit(file.folderId)) return AppResult.Failure(AppError.PermissionDenied("upload"))
         val sanitized = FileNameUtils.sanitize(newName)
         val siblingNames = fileDao.namesInFolderExcluding(file.folderId, id)
         val unique = FileNameUtils.uniqueName(sanitized) { candidate ->
@@ -352,6 +467,7 @@ class FileRepositoryImpl(
 
     override suspend fun renameFolder(id: String, newName: String): AppResult<Unit> {
         val folder = folderDao.byId(id) ?: return AppResult.Failure(AppError.NotFound)
+        if (!mayEdit(id)) return AppResult.Failure(AppError.PermissionDenied("upload"))
         val sanitized = FileNameUtils.sanitize(newName)
         if (sanitized == folder.name) return AppResult.Success(Unit)
         val siblings = folderDao.namesInExcluding(
@@ -372,6 +488,9 @@ class FileRepositoryImpl(
         if (targetFolderId != null && folderDao.byId(targetFolderId) == null) {
             return AppResult.Failure(AppError.NotFound)
         }
+        if (!mayEdit(targetFolderId) || !mayEditAll(ids)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
         val now = System.currentTimeMillis()
         ids.chunked(SQL_BATCH).forEach { fileDao.move(it, targetFolderId, now) }
         markFilesDirty(ids)
@@ -384,6 +503,9 @@ class FileRepositoryImpl(
     ): AppResult<Int> {
         if (targetFolderId != null && folderDao.byId(targetFolderId) == null) {
             return AppResult.Failure(AppError.NotFound)
+        }
+        if (!mayEdit(targetFolderId) || !mayEditAll(ids)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
         }
         val existingNames = fileDao.namesInFolder(targetFolderId).toMutableList()
         var copied = 0
@@ -494,6 +616,9 @@ class FileRepositoryImpl(
                 AppError.FolderInsideItself
             )
         }
+        if (!mayEdit(targetParentId) || !mayEdit(id)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
         folderDao.move(id, targetParentId, System.currentTimeMillis())
         markFolderStateDirty()
         markFolderContentsDirty(id)
@@ -557,36 +682,43 @@ class FileRepositoryImpl(
     }
 
     override suspend fun setFilesFavorite(ids: List<String>, favorite: Boolean) {
+        if (!mayEditAll(ids)) return
         ids.chunked(SQL_BATCH).forEach { fileDao.setFavorite(it, favorite) }
         markFilesDirty(ids)
     }
 
     override suspend fun setFilesHidden(ids: List<String>, hidden: Boolean) {
+        if (!mayEditAll(ids)) return
         ids.chunked(SQL_BATCH).forEach { fileDao.setHidden(it, hidden) }
         markFilesDirty(ids)
     }
 
     override suspend fun setFilesArchived(ids: List<String>, archived: Boolean) {
+        if (!mayEditAll(ids)) return
         ids.chunked(SQL_BATCH).forEach { fileDao.setArchived(it, archived) }
         markFilesDirty(ids)
     }
 
     override suspend fun setFolderFavorite(id: String, favorite: Boolean) {
+        if (!mayEdit(id)) return
         folderDao.setFavorite(id, favorite, System.currentTimeMillis())
         markFolderStateDirty()
     }
 
     override suspend fun setFolderHidden(id: String, hidden: Boolean) {
+        if (!mayEdit(id)) return
         folderDao.setHidden(id, hidden, System.currentTimeMillis())
         markFolderStateDirty()
     }
 
     override suspend fun setFolderArchived(id: String, archived: Boolean) {
+        if (!mayEdit(id)) return
         folderDao.setArchived(id, archived, System.currentTimeMillis())
         markFolderStateDirty()
     }
 
     override suspend fun setFolderIcon(id: String, icon: String?) {
+        if (!mayEdit(id)) return
         folderDao.setIcon(id, icon, System.currentTimeMillis())
         markFolderStateDirty()
     }
@@ -596,6 +728,9 @@ class FileRepositoryImpl(
         folderId: String?,
         displayName: String?
     ): AppResult<DriveFile> {
+        if (!sharedLoka.can(activeChannel.id(), LokaPermission.UPLOAD, folderId)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
         val source = File(localPath)
         if (!source.exists() || !source.isFile) return AppResult.Failure(AppError.NotFound)
         fileDao.byLocalPath(localPath, activeChannel.id())?.takeIf { it.trashedAt == null }?.let {
@@ -659,6 +794,9 @@ class FileRepositoryImpl(
     ): AppResult<String> {
         val name = noteStore.fileName(title.ifBlank { fallbackTitle(body) })
         val existing = fileId?.let { fileDao.byId(it) }
+        if (!mayEdit(existing?.folderId ?: folderId)) {
+            return AppResult.Failure(AppError.PermissionDenied("upload"))
+        }
         val file = noteStore.write(name, body, existing?.localPath)
         val now = System.currentTimeMillis()
 

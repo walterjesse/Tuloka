@@ -183,6 +183,7 @@ class AppViewModel(
         viewModelScope.launch {
             val prefs = settingsRepository.preferences.first()
             if (!prefs.onboardingComplete) return@launch
+            if (!force && !prefs.updateCheckEnabled) return@launch
             val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckAt
             if (!force && elapsed < UPDATE_CHECK_INTERVAL_MS) return@launch
 

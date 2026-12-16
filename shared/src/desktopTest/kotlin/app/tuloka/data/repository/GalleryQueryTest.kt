@@ -170,6 +170,61 @@ class GalleryQueryTest {
         assertEquals(listOf(null, "b", "a"), order(FileSortField.DATE_TAKEN, SortDirection.DESCENDING))
     }
 
+    @Test
+    fun `hidden folders and a lost view right are filtered from every query shape`() = runBlocking {
+        val folders = harness.database.folderDao()
+        folders.upsert(FolderEntity("finance", TEST_CHAT, null, "Finance", createdAt = 1, modifiedAt = 1))
+        files.upsert(photo("secret", 1).copy(folderId = "finance"))
+        files.upsert(photo("loose", 2))
+        val scoped = spec(SortDirection.DESCENDING).copy(excludedFolderIds = setOf("finance"))
+        assertEquals(listOf("loose"), files.idList(FileQueryBuilder.buildIds(scoped)))
+        val page = files.pagingSource(FileQueryBuilder.build(scoped))
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 50, placeholdersEnabled = true))
+                as PagingSource.LoadResult.Page
+        assertEquals(listOf("loose"), page.data.map { it.id })
+        val gallery = files.galleryPagingSource(FileQueryBuilder.buildGallery(scoped))
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 50, placeholdersEnabled = true))
+                as PagingSource.LoadResult.Page
+        assertEquals(
+            setOf("secret", "loose"),
+            files.idList(FileQueryBuilder.buildIds(spec(SortDirection.DESCENDING))).toSet()
+        )
+        assertEquals(listOf("loose"), gallery.data.mapNotNull { it.file?.id })
+        val days = files.observeGalleryDays(FileQueryBuilder.buildGalleryDays(scoped)).first()
+        assertEquals(1, days.sumOf { it.count })
+        val albums = files.observeMediaAlbums(
+            FileQueryBuilder.buildAlbums(
+                TEST_CHAT,
+                FileSortField.DATE_TAKEN,
+                SortDirection.DESCENDING,
+                excludedFolderIds = setOf("finance")
+            )
+        ).first()
+        assertEquals(listOf("loose"), albums.map { it.coverFileId })
+
+        val denied = spec(SortDirection.DESCENDING).copy(viewDenied = true)
+        assertEquals(emptyList<String>(), files.idList(FileQueryBuilder.buildIds(denied)))
+        val deniedGallery = files.galleryPagingSource(FileQueryBuilder.buildGallery(denied))
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 50, placeholdersEnabled = true))
+                as PagingSource.LoadResult.Page
+        assertEquals(emptyList<Any>(), deniedGallery.data)
+        assertEquals(
+            emptyList<Any>(),
+            files.observeGalleryDays(FileQueryBuilder.buildGalleryDays(denied)).first()
+        )
+        assertEquals(
+            emptyList<Any>(),
+            files.observeMediaAlbums(
+                FileQueryBuilder.buildAlbums(
+                    TEST_CHAT,
+                    FileSortField.DATE_TAKEN,
+                    SortDirection.DESCENDING,
+                    viewDenied = true
+                )
+            ).first()
+        )
+    }
+
     private fun spec(direction: SortDirection) = FileQuerySpec(
         categories = listOf(FileCategory.IMAGE),
         sortField = FileSortField.DATE_TAKEN,

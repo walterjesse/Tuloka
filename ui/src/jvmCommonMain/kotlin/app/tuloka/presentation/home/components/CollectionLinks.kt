@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import app.tuloka.presentation.collection.CollectionType
 import app.tuloka.presentation.common.Formatters
+import app.tuloka.presentation.common.etaText
 import app.tuloka.presentation.common.add
 import app.tuloka.presentation.components.GroupedList
 import app.tuloka.resources.Res
@@ -15,6 +16,7 @@ import app.tuloka.resources.home_active_transfers
 import app.tuloka.resources.home_deleted_files_kept_removal
 import app.tuloka.resources.home_transfer_history
 import app.tuloka.resources.home_transfer_history_subtitle
+import app.tuloka.resources.home_transfers_in_progress_eta
 import app.tuloka.resources.trash
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -24,6 +26,7 @@ internal fun CollectionLinks(
     showArchived: Boolean,
     showHidden: Boolean,
     activeTransferCount: Int,
+    transferEtaSeconds: Long?,
     offlineBytes: Long,
     onOpenCollection: (CollectionType) -> Unit,
     onOpenTransfers: () -> Unit,
@@ -59,11 +62,20 @@ internal fun CollectionLinks(
                 icon = Icons.Filled.SwapVert,
                 title = stringResource(Res.string.home_transfer_history),
                 subtitle = if (activeTransferCount > 0) {
-                    pluralStringResource(
+                    val active = pluralStringResource(
                         Res.plurals.home_active_transfers,
                         activeTransferCount,
                         activeTransferCount
                     )
+                    if (transferEtaSeconds != null) {
+                        stringResource(
+                            Res.string.home_transfers_in_progress_eta,
+                            active,
+                            etaText(transferEtaSeconds)
+                        )
+                    } else {
+                        active
+                    }
                 } else {
                     stringResource(Res.string.home_transfer_history_subtitle)
                 },

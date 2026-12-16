@@ -21,8 +21,10 @@ import app.tuloka.data.local.entity.FileEntity
 import app.tuloka.data.local.entity.FolderTombstoneEntity
 import app.tuloka.data.local.entity.PendingDeleteEntity
 import app.tuloka.data.mapper.toDomain
+import app.tuloka.domain.model.LokaPermission
 import app.tuloka.domain.model.TrashItem
 import app.tuloka.domain.repository.TransferRepository
+import app.tuloka.domain.repository.SharedLokaRepository
 import app.tuloka.domain.repository.TrashRepository
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,8 +46,24 @@ class TrashRepositoryImpl(
     private val filePartDao: FilePartDao,
     private val activeChannel: ActiveChannel,
     private val transferRepository: TransferRepository,
-    private val tombstoneDao: FolderTombstoneDao
+    private val tombstoneDao: FolderTombstoneDao,
+    private val sharedLoka: SharedLokaRepository
 ) : TrashRepository {
+
+    /** Trash and permanent deletes are one permission, so a viewer cannot empty it either. */
+    private suspend fun mayDelete(folderId: String? = null): Boolean =
+        sharedLoka.can(activeChannel.id(), LokaPermission.DELETE, folderId)
+
+    /**
+     * A batch can span folders with different exceptions. Trashed rows have no folder, so the one
+     * they came from decides.
+     */
+    private suspend fun mayDeleteIn(fileIds: List<String>): Boolean =
+        fileIds.chunked(SQL_BATCH)
+            .flatMap { fileDao.byIds(it) }
+            .mapNotNull { it.folderId ?: it.preTrashFolderId }
+            .distinct()
+            .all { mayDelete(it) }
 
     override fun observeTrash(): Flow<List<TrashItem>> =
         activeChannel.observe().flatMapLatest { chatId ->
@@ -86,6 +104,9 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun moveFilesToTrash(ids: List<String>): AppResult<Unit> {
+        if (!mayDelete() || !mayDeleteIn(ids)) {
+            return AppResult.Failure(AppError.PermissionDenied("trash"))
+        }
         val trashedAt = System.currentTimeMillis()
         ids.chunked(SQL_BATCH).forEach { fileDao.moveToTrash(it, trashedAt) }
         markFilesDirty(ids)
@@ -93,6 +114,7 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun moveFolderToTrash(id: String): AppResult<Unit> {
+        if (!mayDelete(id)) return AppResult.Failure(AppError.PermissionDenied("trash"))
         val descendants = collectDescendantFolderIds(id)
         val chatId = activeChannel.id()
         val fileIds = descendants.flatMap { fileDao.filesInFolder(it, chatId) }.map { it.id }
@@ -127,6 +149,9 @@ class TrashRepositoryImpl(
 
     override suspend fun restoreFiles(ids: List<String>): AppResult<Unit> {
         if (ids.isEmpty()) return AppResult.Success(Unit)
+        if (!mayDelete() || !mayDeleteIn(ids)) {
+            return AppResult.Failure(AppError.PermissionDenied("trash"))
+        }
         val entities = ids.chunked(SQL_BATCH).flatMap { fileDao.byIds(it) }
         entities.mapNotNull { it.preTrashFolderId }.distinct().forEach { restoreAncestors(it) }
         val orphaned = entities.filter { entity ->
@@ -153,6 +178,7 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun restoreFolder(id: String): AppResult<Unit> {
+        if (!mayDelete(id)) return AppResult.Failure(AppError.PermissionDenied("trash"))
         val folderIds = collectTrashedDescendantFolderIds(id)
         val fileIds = trashedFileIdsIn(folderIds, activeChannel.id())
         val restoredAt = System.currentTimeMillis()
@@ -179,6 +205,9 @@ class TrashRepositoryImpl(
 
     override suspend fun deleteFilesPermanently(ids: List<String>): AppResult<Unit> {
         if (ids.isEmpty()) return AppResult.Success(Unit)
+        if (!mayDelete() || !mayDeleteIn(ids)) {
+            return AppResult.Failure(AppError.PermissionDenied("delete"))
+        }
         transferRepository.cancelForFiles(ids)
         val entities = ids.chunked(SQL_BATCH).flatMap { fileDao.byIds(it) }
 
@@ -246,6 +275,7 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun deleteFolderPermanently(id: String): AppResult<Unit> {
+        if (!mayDelete(id)) return AppResult.Failure(AppError.PermissionDenied("delete"))
         val folderIds = collectTrashedDescendantFolderIds(id)
         val chatId = activeChannel.id()
         val fileIds = trashedFileIdsIn(folderIds, chatId)
@@ -273,8 +303,11 @@ class TrashRepositoryImpl(
     }
 
     override suspend fun emptyTrash(): AppResult<Unit> {
+        if (!mayDelete()) return AppResult.Failure(AppError.PermissionDenied("delete"))
         val chatId = activeChannel.id()
-        val files = fileDao.trashInChat(chatId)
+        val files = fileDao.trashInChat(chatId).filter {
+            mayDelete(it.folderId ?: it.preTrashFolderId)
+        }
         SafeLog.d(TAG, "Emptying trash: ${files.size} files")
         var failure: AppResult.Failure? = null
         for (chunk in files.chunked(REMOTE_DELETE_BATCH)) {
@@ -282,7 +315,7 @@ class TrashRepositoryImpl(
             if (result is AppResult.Failure) failure = result
         }
         if (failure != null) return failure
-        val folders = folderDao.trashInChat(chatId)
+        val folders = folderDao.trashInChat(chatId).filter { mayDelete(it.id) }
         recordDeleted(folders.map { it.id to it.chatId })
         folders.forEach { folderDao.delete(it.id) }
         if (folders.isNotEmpty()) markFolderStateDirty()
@@ -292,10 +325,12 @@ class TrashRepositoryImpl(
     override suspend fun clearExpired(days: Int): AppResult<Int> {
         if (days <= 0) return AppResult.Success(0)
         val threshold = System.currentTimeMillis() - days * MILLIS_PER_DAY
-        val files = fileDao.trashOlderThan(threshold)
+        val files = fileDao.trashOlderThan(threshold).filter {
+            mayDelete(it.folderId ?: it.preTrashFolderId)
+        }
         val result = deleteFilesPermanently(files.map { it.id })
         if (result is AppResult.Failure) return result
-        val folders = folderDao.trashOlderThan(threshold)
+        val folders = folderDao.trashOlderThan(threshold).filter { mayDelete(it.id) }
         recordDeleted(folders.map { it.id to it.chatId })
         folders.forEach { folderDao.delete(it.id) }
         if (folders.isNotEmpty()) markFolderStateDirty()

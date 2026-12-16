@@ -5,9 +5,11 @@ import app.tuloka.core.telegram.RemoteDocument
 import app.tuloka.core.telegram.RemoteDocumentPage
 import app.tuloka.core.telegram.TelegramClient
 import app.tuloka.core.telegram.TelegramDownloadEvent
+import app.tuloka.core.telegram.TelegramMember
 import app.tuloka.core.telegram.TelegramUploadEvent
 import app.tuloka.data.remote.telegram.IndexSnapshotFile
 import app.tuloka.data.remote.telegram.RemoteFolderState
+import app.tuloka.data.remote.telegram.RemoteLokaState
 import app.tuloka.testing.unused
 import java.io.File
 import kotlinx.coroutines.flow.Flow
@@ -19,8 +21,12 @@ internal class FakeTelegram : TelegramClient by unused() {
     var documents: List<RemoteDocument> = emptyList()
     val editedCaptions = mutableMapOf<Long, String>()
     val uploads = mutableListOf<Pair<String, String>>()
+    val uploadBytes = mutableListOf<Pair<String, ByteArray>>()
     val deletedMessages = mutableListOf<Long>()
     var failDownloads = false
+    var failUploads = false
+    var members: List<TelegramMember> = emptyList()
+    var inviteLink: String? = null
     val changes = MutableSharedFlow<MessageChange>(extraBufferCapacity = 1_000)
     var openedChats = 0
     var closedChats = 0
@@ -72,7 +78,37 @@ internal class FakeTelegram : TelegramClient by unused() {
         folderStateFile!!.writeText(json)
     }
 
+    fun publishLokaState(json: String, messageId: Long = 900_000, dateSeconds: Int = 100) {
+        publishLokaStateBytes(json.toByteArray(Charsets.UTF_8), messageId, dateSeconds)
+    }
+
+    fun publishLokaStateBytes(bytes: ByteArray, messageId: Long = 900_000, dateSeconds: Int = 100) {
+        val file = File.createTempFile("loka-acl", ".json").also { stateFiles += it }
+        file.writeBytes(bytes)
+        storedFiles[
+            RemoteDocument(
+                chatId = TEST_CHAT,
+                messageId = messageId,
+                remoteFileId = "loka-state-$messageId",
+                uniqueFileId = "loka-state-$messageId",
+                fileName = RemoteLokaState.FILE_NAME,
+                mimeType = "application/json",
+                sizeBytes = file.length(),
+                caption = RemoteLokaState.MARKER,
+                dateSeconds = dateSeconds
+            )
+        ] = file
+    }
+
     override suspend fun ensureStorageChat(knownChatId: Long?): Long = TEST_CHAT
+
+    override suspend fun chatMembers(chatId: Long): List<TelegramMember> = members
+
+    override suspend fun createInviteLink(
+        chatId: Long,
+        name: String,
+        expiryDays: Int?
+    ): String? = inviteLink
 
     override suspend fun fetchDocuments(
         chatId: Long,
@@ -104,8 +140,11 @@ internal class FakeTelegram : TelegramClient by unused() {
         caption: String,
         thumbnailPath: String?
     ): Flow<TelegramUploadEvent> {
-        val content = File(localPath).readText()
+        if (failUploads) error("Telegram is offline")
+        val bytes = File(localPath).readBytes()
+        val content = bytes.decodeToString()
         uploads += fileName to content
+        uploadBytes += fileName to bytes
         val messageId = nextMessageId++
         val uploaded = RemoteDocument(
             chatId = chatId,
@@ -114,7 +153,7 @@ internal class FakeTelegram : TelegramClient by unused() {
             uniqueFileId = "uploaded-unique-$messageId",
             fileName = fileName,
             mimeType = mimeType,
-            sizeBytes = content.length.toLong(),
+            sizeBytes = bytes.size.toLong(),
             caption = caption,
             dateSeconds = uploadDateSeconds
         )
@@ -123,6 +162,11 @@ internal class FakeTelegram : TelegramClient by unused() {
         }
         if (fileName == IndexSnapshotFile.FILE_NAME) {
             val copy = File.createTempFile("index", ".gz").also { stateFiles += it }
+            File(localPath).copyTo(copy, overwrite = true)
+            storedFiles[uploaded] = copy
+        }
+        if (fileName == RemoteLokaState.FILE_NAME) {
+            val copy = File.createTempFile("loka-acl", ".json").also { stateFiles += it }
             File(localPath).copyTo(copy, overwrite = true)
             storedFiles[uploaded] = copy
         }

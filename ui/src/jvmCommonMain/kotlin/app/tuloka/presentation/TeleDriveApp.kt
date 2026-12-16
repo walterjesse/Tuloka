@@ -26,6 +26,9 @@ import app.tuloka.domain.model.AppLanguage
 import app.tuloka.domain.model.AppTheme
 import app.tuloka.presentation.applock.LockScreen
 import app.tuloka.presentation.components.LocalCompactLayout
+import app.tuloka.presentation.components.LocalWheelScrollTargets
+import app.tuloka.presentation.components.WheelScrollTargets
+import app.tuloka.presentation.components.wheelScrollRelay
 import app.tuloka.presentation.components.glass.LocalGlassDialogBackdrop
 import app.tuloka.presentation.components.glass.LocalGlassDialogBackdropSlot
 import app.tuloka.presentation.components.glass.LocalLiquidGlass
@@ -115,18 +118,21 @@ fun TulokaApp(
         val dialogBackdrop = if (liquidGlass) rememberGlassBackdrop() else null
         val dialogBackdropSlot = LocalGlassDialogBackdropSlot.current
         SideEffect { dialogBackdropSlot?.value = dialogBackdrop }
+        val wheelTargets = remember { WheelScrollTargets() }
 
         CompositionLocalProvider(
             (LocalLocaleList as ProvidableCompositionLocal<LocaleList>) provides targetLocaleList,
             LocalLayoutDirection provides layoutDirection,
             LocalCompactLayout provides state.compactLayout,
             LocalLiquidGlass provides liquidGlass,
-            LocalGlassDialogBackdrop provides dialogBackdrop
+            LocalGlassDialogBackdrop provides dialogBackdrop,
+            LocalWheelScrollTargets provides wheelTargets
         ) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .glassSource(dialogBackdrop)
+                    .wheelScrollRelay(wheelTargets)
             ) {
                 when {
                     state.loading -> Box(

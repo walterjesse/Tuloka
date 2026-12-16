@@ -29,7 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class TransferQueueDrainer(
     private val transferDao: TransferDao,
     private val fileDao: FileDao,
-    private val transferExecutor: TransferExecutor,
+    private val transferExecutor: TransferRunner,
     private val backupSessionTracker: BackupSessionTracker,
     private val settingsRepository: SettingsRepository,
     private val networkMonitor: NetworkMonitor,
@@ -156,15 +156,33 @@ class TransferQueueDrainer(
         return transferDao.nextQueuedOf(types, skip.size + 1).firstOrNull { it.id !in skip }
     }
 
+    /**
+     * Downloads jump the queue, and uploads run side by side up to [MAX_PARALLEL_UPLOADS] so the
+     * connection stays busy while Telegram paces file messages.
+     */
     private suspend fun claimNextQueued(includeBackups: Boolean): String? = claimLock.withLock {
-        val uploading = executing.values.any { !it.isIncoming }
-        var next: TransferEntity
-        do {
-            next = nextClaimable(includeBackups, executing.keys, includeUploads = !uploading)
-                ?: return@withLock null
-        } while (transferDao.claimQueued(next.id, System.currentTimeMillis()) == 0)
+        val uploading = executing.values.count { !it.isIncoming }
+        val next = claimNext(includeBackups, includeUploads = false)
+            ?: claimNext(
+                includeBackups,
+                includeUploads = uploading < MAX_PARALLEL_UPLOADS
+            )
+            ?: return@withLock null
         executing[next.id] = next.type
         next.id
+    }
+
+    /** A row that left the queue between reading and claiming is skipped, not retried. */
+    private suspend fun claimNext(
+        includeBackups: Boolean,
+        includeUploads: Boolean
+    ): TransferEntity? {
+        val skip = executing.keys.toMutableSet()
+        while (true) {
+            val next = nextClaimable(includeBackups, skip, includeUploads) ?: return null
+            if (transferDao.claimQueued(next.id, System.currentTimeMillis()) != 0) return next
+            skip += next.id
+        }
     }
 
     private suspend fun othersBusy(): Boolean = claimLock.withLock { executing.isNotEmpty() }
@@ -207,7 +225,7 @@ class TransferQueueDrainer(
 
                 is TransferOutcome.Failed -> {
                     attempt++
-                    if (attempt > maxRetries) {
+                    if (outcome.permanent || attempt > maxRetries) {
                         withContext(NonCancellable) {
                             transferDao.setFailed(
                                 transferId,
@@ -248,6 +266,7 @@ class TransferQueueDrainer(
     private companion object {
         const val TAG = "TransferQueue"
         const val MAX_CONCURRENCY = 6
+        const val MAX_PARALLEL_UPLOADS = 3
         const val SLOT_WAIT_MS = 5_000L
         const val IDLE_POLL_MS = 1_000L
         const val BASE_BACKOFF_SECONDS = 2

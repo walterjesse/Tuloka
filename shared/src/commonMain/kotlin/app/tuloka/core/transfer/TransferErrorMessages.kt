@@ -34,6 +34,12 @@ interface TransferErrorMessages {
 
     val unexpected: String
 
+    val permissionDenied: String
+
+    val rateLimited: String
+
+    fun rateLimitedFor(seconds: Int): String
+
     fun destinationFull(neededBytes: Long): String
 
     fun cacheFull(neededBytes: Long): String

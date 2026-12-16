@@ -30,10 +30,12 @@ import app.tuloka.data.remote.telegram.RemoteFileManifest
 import app.tuloka.data.repository.FileBase
 import app.tuloka.data.repository.FolderPathResolver
 import app.tuloka.domain.model.BackupState
+import app.tuloka.domain.model.LokaPermission
 import app.tuloka.domain.model.TransferStage
 import app.tuloka.domain.model.TransferState
 import app.tuloka.domain.model.TransferType
 import app.tuloka.domain.repository.SettingsRepository
+import app.tuloka.domain.repository.SharedLokaRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -58,6 +60,7 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 class TransferExecutor(
     private val messages: TransferErrorMessages,
+    private val sharedLoka: SharedLokaRepository,
     private val storagePaths: AppStoragePaths,
     private val telegramClient: TelegramClient,
     private val transferDao: TransferDao,
@@ -77,7 +80,7 @@ class TransferExecutor(
     private val previewUploader: PreviewUploader,
     private val localCopyDeleter: LocalCopyDeleter,
     private val uploadVerifier: UploadVerifier
-) {
+) : TransferRunner {
 
     /**
      * A dead connection stops emitting without an error, which would leave the row RUNNING forever.
@@ -102,7 +105,11 @@ class TransferExecutor(
         }
     }
 
-    suspend fun execute(transfer: TransferEntity): TransferOutcome {
+    override suspend fun execute(transfer: TransferEntity): TransferOutcome {
+        // A right can be taken away after the transfer was queued, so it is asked again here.
+        if (denied(transfer)) {
+            return TransferOutcome.Failed(messages.permissionDenied, permanent = true)
+        }
         val outcome = try {
             when (transfer.type) {
                 TransferType.UPLOAD, TransferType.BACKUP -> executeUpload(transfer)
@@ -120,6 +127,29 @@ class TransferExecutor(
             TransferOutcome.SourceGone
         } else {
             outcome
+        }
+    }
+
+    private suspend fun denied(transfer: TransferEntity): Boolean {
+        val permission = when (transfer.type) {
+            TransferType.UPLOAD, TransferType.BACKUP -> LokaPermission.UPLOAD
+            TransferType.DOWNLOAD, TransferType.RESTORE -> LokaPermission.DOWNLOAD
+        }
+        val chatId = transfer.chatId ?: settingsRepository.preferences.first().storageChatId
+        val folderId = transfer.fileId?.let { fileDao.byId(it)?.folderId }
+        return !sharedLoka.can(chatId, permission, folderId)
+    }
+
+    /** Telegram's English message is replaced by the app's own words, so failures group in any language. */
+    private fun telegramFailure(e: TelegramException): TransferOutcome.Failed {
+        val seconds = e.retryAfterSeconds
+        return if (e.isRateLimit) {
+            TransferOutcome.Failed(
+                if (seconds != null) messages.rateLimitedFor(seconds) else messages.rateLimited,
+                seconds
+            )
+        } else {
+            TransferOutcome.Failed(e.message, seconds)
         }
     }
 
@@ -328,7 +358,7 @@ class TransferExecutor(
             if (e.paused) TransferOutcome.Paused else TransferOutcome.Canceled
         } catch (e: TelegramException) {
             fileDao.setBackupStateIfLocalOnly(entity.id, BackupState.FAILED)
-            TransferOutcome.Failed(e.message, e.retryAfterSeconds)
+            telegramFailure(e)
         } finally {
             stagingFile?.delete()
         }
@@ -361,9 +391,7 @@ class TransferExecutor(
         encrypt: Boolean
     ): Boolean {
         if (filePartDao.countOf(entity.id) > 0) return true
-        val limit = runCatching { telegramClient.getLimits() }
-            .getOrDefault(TelegramLimits.REGULAR)
-            .maxFileBytes
+        val limit = limits().maxFileBytes
         val plainSize = source.length()
         val uploadSize = if (encrypt) streamCrypto.storedSize(plainSize) else plainSize
         return FileParts.splits(uploadSize, limit)
@@ -483,7 +511,7 @@ class TransferExecutor(
             if (e.paused) TransferOutcome.Paused else TransferOutcome.Canceled
         } catch (e: TelegramException) {
             fileDao.setBackupStateIfLocalOnly(entity.id, BackupState.FAILED)
-            TransferOutcome.Failed(e.message, e.retryAfterSeconds)
+            telegramFailure(e)
         }
     }
 
@@ -535,7 +563,7 @@ class TransferExecutor(
         } catch (e: TransferControlException) {
             if (e.paused) TransferOutcome.Paused else TransferOutcome.Canceled
         } catch (e: TelegramException) {
-            TransferOutcome.Failed(e.message, e.retryAfterSeconds)
+            telegramFailure(e)
         }
     }
 
@@ -605,7 +633,7 @@ class TransferExecutor(
             }
             if (e.paused) TransferOutcome.Paused else TransferOutcome.Canceled
         } catch (e: TelegramException) {
-            TransferOutcome.Failed(e.message, e.retryAfterSeconds)
+            telegramFailure(e)
         }
     }
 
@@ -787,11 +815,33 @@ class TransferExecutor(
         }
     }
 
+    /**
+     * The account limits change only when premium status does, and asking Telegram once per file
+     * puts a round trip in front of every upload.
+     */
+    private suspend fun limits(): TelegramLimits {
+        val now = System.currentTimeMillis()
+        val cached = cachedLimits
+        if (cached != null && now - cachedLimitsAt < LIMITS_TTL_MS) return cached
+        val fetched = runCatching { telegramClient.getLimits() }
+            .getOrDefault(TelegramLimits.REGULAR)
+        cachedLimits = fetched
+        cachedLimitsAt = now
+        return fetched
+    }
+
     private fun stagingDir(): File =
         File(storagePaths.cacheDir, "staging").apply { mkdirs() }
 
+    @Volatile
+    private var cachedLimits: TelegramLimits? = null
+
+    @Volatile
+    private var cachedLimitsAt = 0L
+
     companion object {
         private const val TAG = "TransferExecutor"
+        private const val LIMITS_TTL_MS = 10 * 60_000L
         private const val EAGER_HASH_LIMIT = 512L * 1024 * 1024
         private const val SPACE_MARGIN_BYTES = 256L * 1024 * 1024
         private const val STALL_TIMEOUT_MS = 180_000L

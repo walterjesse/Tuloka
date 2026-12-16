@@ -16,4 +16,5 @@ val daosModule = module {
     single { get<TulokaDatabase>().proxyDao() }
     single { get<TulokaDatabase>().folderTombstoneDao() }
     single { get<TulokaDatabase>().playbackPositionDao() }
+    single { get<TulokaDatabase>().lokaAccessDao() }
 }

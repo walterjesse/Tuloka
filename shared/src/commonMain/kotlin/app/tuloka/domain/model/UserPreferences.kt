@@ -74,6 +74,15 @@ data class UserPreferences(
     /** Signature of the arrivals already announced by the background watcher. */
     val dropNotified: String = "",
 
+    /** Desktop folder mirrored both ways with the active Loka. */
+    val syncFolderEnabled: Boolean = false,
+    val syncFolderPath: String = "",
+    val syncFolderRemoteId: String = "",
+    val syncFolderLastSyncAt: Long = 0L,
+
+    /** Adds "Send with Tuloka" to the Windows file context menu. */
+    val explorerMenuEnabled: Boolean = false,
+
     val transferConcurrency: Int = 2,
     val transferRetryCount: Int = 3,
     val allowMeteredTransfers: Boolean = true,

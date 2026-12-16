@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -27,6 +28,8 @@ import app.tuloka.resources.settings_section_backup_subtitle
 import app.tuloka.resources.settings_section_backup_title
 import app.tuloka.resources.settings_section_drop_subtitle
 import app.tuloka.resources.settings_section_drop_title
+import app.tuloka.resources.settings_section_sync_subtitle
+import app.tuloka.resources.settings_section_sync_title
 import app.tuloka.resources.settings_section_notifications_subtitle
 import app.tuloka.resources.settings_section_notifications_title
 import app.tuloka.resources.settings_section_permissions_subtitle
@@ -57,6 +60,11 @@ enum class SettingsSectionType(
         Res.string.settings_section_drop_title,
         Res.string.settings_section_drop_subtitle,
         Icons.Filled.Devices
+    ),
+    SYNC_FOLDER(
+        Res.string.settings_section_sync_title,
+        Res.string.settings_section_sync_subtitle,
+        Icons.Filled.Sync
     ),
     STORAGE(
         Res.string.settings_section_storage_title,

@@ -112,6 +112,13 @@ interface TransferDao {
     @Query("SELECT COUNT(*) FROM transfers WHERE state IN ('QUEUED', 'RUNNING') AND (:chatId IS NULL OR chatId IS NULL OR chatId = :chatId)")
     fun observeActiveCount(chatId: Long?): Flow<Int>
 
+    /** Summed over the running rows, so Home can estimate the whole queue rather than one file. */
+    @Query(
+        """SELECT COALESCE(SUM(speedBytesPerSecond), 0) FROM transfers
+            WHERE state = 'RUNNING' AND (:chatId IS NULL OR chatId IS NULL OR chatId = :chatId)"""
+    )
+    fun observeActiveSpeed(chatId: Long?): Flow<Long>
+
     @Query(
         """SELECT * FROM transfers
            WHERE type = 'DOWNLOAD' AND fileId IS NOT NULL AND state IN ('QUEUED', 'RUNNING')"""

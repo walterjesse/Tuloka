@@ -2,6 +2,9 @@ package app.tuloka.presentation.transfers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.tuloka.core.transfer.TransferErrorMessages
+import app.tuloka.core.transfer.TransferFailureKind
+import app.tuloka.core.transfer.TransferFailures
 import app.tuloka.data.repository.ActiveChannel
 import app.tuloka.domain.model.TransferSection
 import app.tuloka.domain.model.TransferTask
@@ -17,7 +20,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransfersViewModel(
     private val transferRepository: TransferRepository,
-    private val activeChannel: ActiveChannel
+    private val activeChannel: ActiveChannel,
+    private val errorMessages: TransferErrorMessages
 ) : ViewModel() {
 
     private val rows = activeChannel.observe().flatMapLatest { chatId ->
@@ -61,6 +65,7 @@ class TransfersViewModel(
             active = sections[0],
             paused = sections[1],
             failed = sections[2],
+            failureGroups = failureGroups(sections[2]),
             completed = sections[3],
             activeTotal = counts[0],
             pausedTotal = counts[1],
@@ -77,6 +82,27 @@ class TransfersViewModel(
     fun cancel(id: String) = launch { transferRepository.cancel(id) }
 
     fun retry(id: String) = launch { transferRepository.retry(id) }
+
+    fun retryGroup(ids: List<String>) = launch {
+        ids.forEach { transferRepository.retry(it) }
+    }
+
+    fun retryAllFailed() = launch { transferRepository.retryFailed(activeChannel.id()) }
+
+    private fun failureGroups(failed: List<TransferTask>): List<TransferFailureGroup> {
+        // The same sentence is usually repeated hundreds of times; classify each wording once.
+        val kinds = mutableMapOf<String, TransferFailureKind>()
+        val byKind = mutableMapOf<TransferFailureKind, MutableList<String>>()
+        failed.forEach { task ->
+            val wording = task.errorMessage.orEmpty()
+            val kind = kinds.getOrPut(wording) {
+                TransferFailures.classify(task.errorMessage, errorMessages)
+            }
+            byKind.getOrPut(kind) { mutableListOf() }.add(task.id)
+        }
+        return byKind.map { (kind, ids) -> TransferFailureGroup(kind, ids.size, ids) }
+            .sortedByDescending { it.count }
+    }
 
     fun pauseAll() = launch { transferRepository.pauseAll(activeChannel.id()) }
 

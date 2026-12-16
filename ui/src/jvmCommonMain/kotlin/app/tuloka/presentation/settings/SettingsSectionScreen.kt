@@ -47,6 +47,7 @@ import app.tuloka.presentation.settings.sections.AdvancedSection
 import app.tuloka.presentation.settings.sections.AppearanceSection
 import app.tuloka.presentation.settings.sections.BackupSection
 import app.tuloka.presentation.settings.sections.DropSection
+import app.tuloka.presentation.settings.sections.SyncedFolderSection
 import app.tuloka.presentation.settings.sections.NotificationsSection
 import app.tuloka.presentation.settings.sections.PlaybackSection
 import app.tuloka.presentation.settings.sections.SecuritySection
@@ -74,6 +75,9 @@ fun SettingsSectionScreen(
     onBack: () -> Unit,
     onOpenExclusions: () -> Unit,
     onOpenProxy: () -> Unit,
+    onOpenDuplicates: () -> Unit,
+    onOpenHealth: () -> Unit,
+    onOpenSharedLoka: () -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel()
 ) {
@@ -160,7 +164,10 @@ fun SettingsSectionScreen(
                     SettingsSectionType.STORAGE -> StorageSection(
                         state = state,
                         viewModel = viewModel,
-                        onClearCache = { confirmClearCache = true }
+                        onClearCache = { confirmClearCache = true },
+                        onOpenDuplicates = onOpenDuplicates,
+                        onOpenHealth = onOpenHealth,
+                        onOpenSharedLoka = onOpenSharedLoka
                     )
 
                     SettingsSectionType.PERMISSIONS ->
@@ -171,6 +178,7 @@ fun SettingsSectionScreen(
                     SettingsSectionType.PLAYBACK -> PlaybackSection(state, viewModel)
                     SettingsSectionType.NOTIFICATIONS -> NotificationsSection(state, viewModel)
                     SettingsSectionType.DROP -> DropSection(state, viewModel)
+                    SettingsSectionType.SYNC_FOLDER -> SyncedFolderSection(state, viewModel)
                     SettingsSectionType.ADVANCED -> AdvancedSection(
                         state = state,
                         viewModel = viewModel,

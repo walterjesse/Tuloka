@@ -138,5 +138,8 @@ class OnboardingViewModelTest {
         override val supportsScreenCaptureBlocking = false
         override val supportsDynamicColor = false
         override val usesPointerSelection = false
+
+        override val supportsSyncedFolder = false
+        override val supportsSharedLoka = false
     }
 }

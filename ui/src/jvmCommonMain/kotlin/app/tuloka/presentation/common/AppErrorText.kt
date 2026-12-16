@@ -7,6 +7,7 @@ import app.tuloka.resources.error_backup_folders_unreadable
 import app.tuloka.resources.error_backup_running
 import app.tuloka.resources.error_channel_limit
 import app.tuloka.resources.error_encryption_failed
+import app.tuloka.resources.error_encryption_required
 import app.tuloka.resources.error_file_too_large
 import app.tuloka.resources.error_folder_exists
 import app.tuloka.resources.error_folder_into_itself
@@ -54,6 +55,7 @@ fun AppError.toUiText(): UiText = when (this) {
     )
 
     is AppError.PermissionDenied -> UiText.Resource(Res.string.error_permission_denied)
+    is AppError.EncryptionRequired -> UiText.Resource(Res.string.error_encryption_required)
     is AppError.BackupFoldersUnreadable ->
         UiText.Resource(Res.string.error_backup_folders_unreadable)
     is AppError.NotFound -> UiText.Resource(Res.string.error_not_found)

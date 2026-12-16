@@ -91,6 +91,19 @@ interface FileDao {
     @Query("SELECT * FROM files WHERE localPath = :path AND chatId IS :chatId LIMIT 1")
     suspend fun byLocalPath(path: String, chatId: Long?): FileEntity?
 
+    /** Only the live rows that share their content hash with another live row. */
+    @Query(
+        """SELECT * FROM files
+            WHERE trashedAt IS NULL AND contentHash IS NOT NULL AND chatId IS :chatId
+              AND contentHash IN (
+                  SELECT contentHash FROM files
+                   WHERE trashedAt IS NULL AND contentHash IS NOT NULL AND chatId IS :chatId
+                   GROUP BY contentHash HAVING COUNT(*) > 1
+              )
+            ORDER BY contentHash, addedAt ASC"""
+    )
+    fun observeDuplicateFiles(chatId: Long?): Flow<List<FileEntity>>
+
     @Query(
         """SELECT * FROM files
            WHERE trashedAt IS NOT NULL AND name = :name AND sizeBytes = :sizeBytes

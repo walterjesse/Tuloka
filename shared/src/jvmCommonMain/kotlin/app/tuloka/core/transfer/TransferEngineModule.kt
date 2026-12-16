@@ -4,6 +4,7 @@ import app.tuloka.core.media.LocalStreamServer
 import app.tuloka.core.media.MediaSourceFactory
 import app.tuloka.core.media.StreamedFrameSource
 import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val transferEngineModule = module {
@@ -16,6 +17,6 @@ val transferEngineModule = module {
     singleOf(::MediaSourceFactory)
     singleOf(::StreamedFrameSource)
     singleOf(::MissingSourceCleaner)
-    singleOf(::TransferExecutor)
+    singleOf(::TransferExecutor) bind TransferRunner::class
     singleOf(::TransferQueueDrainer)
 }

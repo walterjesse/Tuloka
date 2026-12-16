@@ -29,6 +29,12 @@ interface PlatformCapabilities {
     val usesPointerSelection: Boolean
 
     val usesRemoteControl: Boolean
+
+    /** Two-way folder mirroring needs real filesystem paths, so it is desktop only. */
+    val supportsSyncedFolder: Boolean
+
+    /** Shared Lokas list the Loka's Telegram group; the Android client cannot yet. */
+    val supportsSharedLoka: Boolean
 }
 
 val LocalPlatformCapabilities = staticCompositionLocalOf<PlatformCapabilities> {

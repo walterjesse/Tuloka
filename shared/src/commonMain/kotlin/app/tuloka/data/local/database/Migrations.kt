@@ -7,6 +7,62 @@ import app.tuloka.core.files.MimeTypes
 import app.tuloka.data.local.NameSortKey
 import app.tuloka.domain.model.FileCategory
 
+val MIGRATION_31_32 = object : Migration(31, 32) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE `loka_acl_meta` ADD COLUMN `deviceId` TEXT NOT NULL DEFAULT ''"
+        )
+        connection.execSQL(
+            "ALTER TABLE `loka_acl_meta` ADD COLUMN `entries` TEXT"
+        )
+    }
+}
+
+val MIGRATION_30_31 = object : Migration(30, 31) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `loka_acl_meta` (" +
+                "`chatId` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`remoteMessageId` INTEGER, PRIMARY KEY(`chatId`))"
+        )
+    }
+}
+
+val MIGRATION_29_30 = object : Migration(29, 30) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """CREATE TABLE IF NOT EXISTS `loka_members` (
+                `chatId` INTEGER NOT NULL,
+                `userId` INTEGER NOT NULL,
+                `displayName` TEXT NOT NULL,
+                `username` TEXT,
+                `role` TEXT NOT NULL,
+                `status` TEXT NOT NULL,
+                `joinedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`chatId`, `userId`)
+            )"""
+        )
+        connection.execSQL(
+            """CREATE TABLE IF NOT EXISTS `loka_permissions` (
+                `chatId` INTEGER NOT NULL,
+                `role` TEXT NOT NULL,
+                `permission` TEXT NOT NULL,
+                `allowed` INTEGER NOT NULL,
+                PRIMARY KEY(`chatId`, `role`, `permission`)
+            )"""
+        )
+        connection.execSQL(
+            """CREATE TABLE IF NOT EXISTS `loka_folder_access` (
+                `chatId` INTEGER NOT NULL,
+                `folderId` TEXT NOT NULL,
+                `userId` INTEGER NOT NULL,
+                `level` TEXT NOT NULL,
+                PRIMARY KEY(`chatId`, `folderId`, `userId`)
+            )"""
+        )
+    }
+}
+
 val MIGRATION_28_29 = object : Migration(28, 29) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL(

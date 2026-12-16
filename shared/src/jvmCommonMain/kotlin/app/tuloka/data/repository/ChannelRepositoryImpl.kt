@@ -9,6 +9,7 @@ import app.tuloka.core.media.ChannelPhotoPreparer
 import app.tuloka.core.telegram.StorageChannel
 import app.tuloka.core.telegram.TelegramClient
 import app.tuloka.core.telegram.TelegramException
+import app.tuloka.data.local.dao.LokaAccessDao
 import app.tuloka.data.local.dao.StorageChannelDao
 import app.tuloka.data.local.entity.StorageChannelEntity
 import app.tuloka.domain.model.DriveChannel
@@ -37,7 +38,8 @@ class ChannelRepositoryImpl(
     private val exclusionRepository: ExclusionRepository,
     private val photoPreparer: ChannelPhotoPreparer,
     private val storagePaths: AppStoragePaths,
-    private val driveKeys: DriveKeys
+    private val driveKeys: DriveKeys,
+    private val lokaAccessDao: LokaAccessDao
 ) : ChannelRepository {
 
     override fun observeChannels(): Flow<List<DriveChannel>> = combine(
@@ -298,9 +300,18 @@ class ChannelRepositoryImpl(
         channelDao.setBackupPaused(chatId, paused)
     }
 
-    override suspend fun setEncryptUploads(chatId: Long, encrypt: Boolean) {
+    override suspend fun setEncryptUploads(chatId: Long, encrypt: Boolean): AppResult<Unit> {
+        if (!encrypt && lokaHasSharing(chatId)) {
+            return AppResult.Failure(AppError.EncryptionRequired)
+        }
         channelDao.setEncryptUploads(chatId, encrypt)
+        return AppResult.Success(Unit)
     }
+
+    private suspend fun lokaHasSharing(chatId: Long): Boolean =
+        lokaAccessDao.members(chatId).size > 1 ||
+            lokaAccessDao.permissions(chatId).isNotEmpty() ||
+            lokaAccessDao.folderAccessEntries(chatId).isNotEmpty()
 
     private suspend fun pausedBackupFolders(chatId: Long): Set<String> =
         channelDao.byId(chatId)?.pausedBackupFolders?.toFolderSet().orEmpty()

@@ -32,6 +32,7 @@ data class HomeUiState(
     val appLockEnabled: Boolean = false,
     val activeTransferCount: Int = 0,
     val transferProgress: TransferProgress = TransferProgress(),
+    val transferEtaSeconds: Long? = null,
     val failedTransferCount: Int = 0,
     val offlineBytes: Long = 0,
     val backupHold: BackupHold? = null,

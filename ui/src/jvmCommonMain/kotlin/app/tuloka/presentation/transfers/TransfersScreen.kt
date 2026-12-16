@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -15,6 +17,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tuloka.core.transfer.TransferFailureKind
 import app.tuloka.domain.model.TransferTask
 import app.tuloka.domain.model.TransferType
 import app.tuloka.presentation.common.add
@@ -67,6 +71,12 @@ import app.tuloka.resources.transfers_failed
 import app.tuloka.resources.transfers_failed_downloads
 import app.tuloka.resources.transfers_failed_transfers
 import app.tuloka.resources.transfers_failed_uploads
+import app.tuloka.resources.transfers_failure_damaged
+import app.tuloka.resources.transfers_failure_missing_source
+import app.tuloka.resources.transfers_failure_no_space
+import app.tuloka.resources.transfers_failure_other
+import app.tuloka.resources.transfers_failure_rate_limit
+import app.tuloka.resources.transfers_retry_failed
 import app.tuloka.resources.transfers_no_transfers
 import app.tuloka.resources.transfers_pause
 import app.tuloka.resources.transfers_queued_running_paused_failed
@@ -184,6 +194,14 @@ fun TransfersScreen(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.transfers_retry_failed)) },
+                                        enabled = state.failedTotal > 0,
+                                        onClick = {
+                                            showMenu = false
+                                            viewModel.retryAllFailed()
+                                        }
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text(stringResource(Res.string.transfers_clear_finished)) },
                                         enabled = state.completed.isNotEmpty(),
                                         onClick = {
@@ -273,7 +291,17 @@ fun TransfersScreen(
                         modifier = itemModifier(transfer)
                     )
                 }
-                section("failed", failedTitle, state.failed, state.failedTotal) { transfer ->
+                section(
+                    "failed",
+                    failedTitle,
+                    state.failed,
+                    state.failedTotal,
+                    summary = if (state.failureGroups.isNotEmpty()) {
+                        { FailureGroups(state.failureGroups, viewModel::retryGroup) }
+                    } else {
+                        null
+                    }
+                ) { transfer ->
                     TransferRow(
                         transfer = transfer,
                         primaryIcon = Icons.Filled.Refresh,
@@ -292,6 +320,36 @@ fun TransfersScreen(
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FailureGroups(
+    groups: List<TransferFailureGroup>,
+    onRetry: (List<String>) -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 6.dp)
+    ) {
+        groups.forEach { group ->
+            AssistChip(
+                onClick = { onRetry(group.ids) },
+                label = { Text("${failureKindLabel(group.kind)} · ${group.count}") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun failureKindLabel(kind: TransferFailureKind): String = stringResource(
+    when (kind) {
+        TransferFailureKind.RATE_LIMIT -> Res.string.transfers_failure_rate_limit
+        TransferFailureKind.MISSING_SOURCE -> Res.string.transfers_failure_missing_source
+        TransferFailureKind.DAMAGED -> Res.string.transfers_failure_damaged
+        TransferFailureKind.NO_SPACE -> Res.string.transfers_failure_no_space
+        TransferFailureKind.OTHER -> Res.string.transfers_failure_other
+    }
+)
 
 @Composable
 private fun failedSectionTitle(failed: List<TransferTask>): String {

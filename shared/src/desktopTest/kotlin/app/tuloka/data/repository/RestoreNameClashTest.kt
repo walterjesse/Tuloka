@@ -56,7 +56,8 @@ class RestoreNameClashTest {
         filePartDao = harness.database.filePartDao(),
         activeChannel = harness.activeChannel,
         transferRepository = unused<TransferRepository>(),
-        tombstoneDao = harness.database.folderTombstoneDao()
+        tombstoneDao = harness.database.folderTombstoneDao(),
+        sharedLoka = PermissiveLokaAccess()
     )
 
     private fun file(id: String, name: String) = FileEntity(

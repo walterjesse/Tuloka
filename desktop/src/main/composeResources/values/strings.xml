@@ -74,11 +74,15 @@
     <string name="transfer_error_save_failed">Could not save the download</string>
     <string name="transfer_error_verify_failed">The downloaded file doesn't match the original. Try downloading it again.</string>
     <string name="transfer_error_unexpected">The transfer stopped because of an unexpected error. Try again.</string>
+    <string name="transfer_error_permission_denied">You are no longer allowed to do that in this Loka.</string>
+    <string name="transfer_error_rate_limited">Telegram is limiting requests right now. Try again shortly.</string>
+    <string name="transfer_error_rate_limited_for">Telegram asked to wait %1$s seconds before retrying.</string>
     <string name="transfer_error_destination_full">Not enough free space where downloads are saved. Needs %1$s.</string>
     <string name="transfer_error_cache_full">Not enough free space for Tuloka's temporary files. Needs %1$s.</string>
     <string name="tray_open">Open Tuloka</string>
     <string name="tray_back_up_now">Back up now</string>
     <string name="tray_send_to_drop">Send files to Tuloka Drop…</string>
+    <string name="tray_sync_folder">Sync folder now</string>
     <string name="tray_send_clipboard">Send clipboard to Tuloka Drop</string>
     <string name="drop_sent_title">Sent to Tuloka Drop</string>
     <string name="drop_sent_message">%1$d file(s) are ready on your other devices</string>

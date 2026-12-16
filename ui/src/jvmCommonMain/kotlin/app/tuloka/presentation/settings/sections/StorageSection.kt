@@ -4,9 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.AutoDelete
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.runtime.Composable
@@ -20,6 +23,7 @@ import app.tuloka.presentation.components.ChoiceDialog
 import app.tuloka.presentation.components.ConfirmDialog
 import app.tuloka.presentation.platform.LocalDownloadLocationConfigurable
 import app.tuloka.presentation.platform.LocalFolderPicker
+import app.tuloka.presentation.platform.LocalPlatformCapabilities
 import app.tuloka.presentation.platform.PickResult
 import app.tuloka.presentation.settings.SettingsClickRow
 import app.tuloka.presentation.settings.SettingsGroup
@@ -30,6 +34,12 @@ import app.tuloka.presentation.settings.SettingsViewModel
 import app.tuloka.resources.Res
 import app.tuloka.resources.common_clear
 import app.tuloka.resources.common_free_space
+import app.tuloka.resources.duplicates
+import app.tuloka.resources.duplicates_subtitle
+import app.tuloka.resources.health
+import app.tuloka.resources.health_subtitle
+import app.tuloka.resources.shared_loka
+import app.tuloka.resources.shared_loka_subtitle
 import app.tuloka.resources.settings_auto_clear_trash
 import app.tuloka.resources.settings_cache_current_size
 import app.tuloka.resources.settings_cache_limit
@@ -55,9 +65,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun StorageSection(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
-    onClearCache: () -> Unit
+    onClearCache: () -> Unit,
+    onOpenDuplicates: () -> Unit,
+    onOpenHealth: () -> Unit,
+    onOpenSharedLoka: () -> Unit
 ) {
     val prefs = state.preferences
+    val capabilities = LocalPlatformCapabilities.current
     val reclaimable by viewModel.reclaimableBytes.collectAsStateWithLifecycle()
     var showTrashDialog by remember { mutableStateOf(false) }
     var confirmFreeUpSpace by remember { mutableStateOf(false) }
@@ -145,6 +159,31 @@ internal fun StorageSection(
         }
     }
     SettingsGroup(stringResource(Res.string.settings_group_space)) {
+        // Android cannot list the group yet, so the screen would only report a failure there.
+        add(visible = capabilities.supportsSharedLoka) {
+            SettingsClickRow(
+                icon = Icons.Filled.Groups,
+                title = stringResource(Res.string.shared_loka),
+                subtitle = stringResource(Res.string.shared_loka_subtitle),
+                onClick = onOpenSharedLoka
+            )
+        }
+        add {
+            SettingsClickRow(
+                icon = Icons.Filled.MonitorHeart,
+                title = stringResource(Res.string.health),
+                subtitle = stringResource(Res.string.health_subtitle),
+                onClick = onOpenHealth
+            )
+        }
+        add {
+            SettingsClickRow(
+                icon = Icons.Filled.ContentCopy,
+                title = stringResource(Res.string.duplicates),
+                subtitle = stringResource(Res.string.duplicates_subtitle),
+                onClick = onOpenDuplicates
+            )
+        }
         add {
             SettingsClickRow(
                 icon = Icons.Filled.CleaningServices,

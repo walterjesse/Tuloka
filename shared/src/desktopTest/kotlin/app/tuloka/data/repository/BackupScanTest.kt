@@ -417,7 +417,9 @@ class BackupScanTest {
                 database.transferDao(),
                 database.backupDao()
             )
-        )
+        ),
+        activeChannel = harness.activeChannel,
+        sharedLoka = PermissiveLokaAccess()
     )
 
     private val paths = object : AppStoragePaths by unused() {

@@ -44,5 +44,6 @@ interface ChannelRepository {
 
     suspend fun setBackupPaused(chatId: Long, paused: Boolean)
 
-    suspend fun setEncryptUploads(chatId: Long, encrypt: Boolean)
+    /** Turning encryption off is refused while the Loka has other members or access rules. */
+    suspend fun setEncryptUploads(chatId: Long, encrypt: Boolean): AppResult<Unit>
 }

@@ -33,4 +33,8 @@ class AndroidPlatformCapabilities(context: Context) : PlatformCapabilities {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
     override val supportsPullToRefresh: Boolean = !usesRemoteControl
+
+    override val supportsSyncedFolder: Boolean = false
+
+    override val supportsSharedLoka: Boolean = true
 }

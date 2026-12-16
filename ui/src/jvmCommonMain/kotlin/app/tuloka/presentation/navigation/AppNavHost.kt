@@ -17,6 +17,9 @@ import app.tuloka.resources.album_not_in_folder
 import app.tuloka.resources.collection_favorites_title
 import app.tuloka.presentation.channels.ChannelsScreen
 import app.tuloka.presentation.collection.CollectionScreen
+import app.tuloka.presentation.duplicates.DuplicatesScreen
+import app.tuloka.presentation.health.HealthScreen
+import app.tuloka.presentation.sharedloka.SharedLokaScreen
 import app.tuloka.presentation.files.FilesScreen
 import app.tuloka.presentation.gallery.GalleryScreen
 import app.tuloka.presentation.home.HomeScreen
@@ -244,6 +247,15 @@ fun AppNavHost(
         composable<Route.Trash> {
             TrashScreen(onBack = { navController.popBackStackOnce() })
         }
+        composable<Route.Duplicates> {
+            DuplicatesScreen(onBack = { navController.popBackStackOnce() })
+        }
+        composable<Route.Health> {
+            HealthScreen(onBack = { navController.popBackStackOnce() })
+        }
+        composable<Route.SharedLoka> {
+            SharedLokaScreen(onBack = { navController.popBackStackOnce() })
+        }
         composable<Route.Settings> {
             UnderBottomBar {
                 SettingsScreen(
@@ -265,6 +277,9 @@ fun AppNavHost(
                 onBack = { navController.popBackStackOnce() },
                 onOpenExclusions = { navController.navigateOnce(Route.Exclusions) },
                 onOpenProxy = { navController.navigateOnce(Route.Proxy) },
+                onOpenDuplicates = { navController.navigateOnce(Route.Duplicates) },
+                onOpenHealth = { navController.navigateOnce(Route.Health) },
+                onOpenSharedLoka = { navController.navigateOnce(Route.SharedLoka) },
                 onLoggedOut = {
                     navController.navigateOnce(Route.Onboarding) {
                         popUpTo(0) { inclusive = true }

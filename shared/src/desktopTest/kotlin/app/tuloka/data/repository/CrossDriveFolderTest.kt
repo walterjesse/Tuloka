@@ -166,7 +166,8 @@ class CrossDriveFolderTest {
         filePartDao = database.filePartDao(),
         activeChannel = harness.activeChannel,
         transferRepository = unused<TransferRepository>(),
-        tombstoneDao = database.folderTombstoneDao()
+        tombstoneDao = database.folderTombstoneDao(),
+        sharedLoka = PermissiveLokaAccess()
     )
 
     private fun folder(id: String, name: String, chatId: Long) = FolderEntity(

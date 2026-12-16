@@ -21,7 +21,11 @@ import app.tuloka.domain.model.FileSortField
 import app.tuloka.domain.model.SortDirection
 import app.tuloka.domain.model.UserPreferences
 import app.tuloka.domain.repository.DropRepository
+import app.tuloka.data.repository.ActiveChannel
+import app.tuloka.domain.model.LokaAccess
+import app.tuloka.domain.model.LokaPermission
 import app.tuloka.domain.repository.FileRepository
+import app.tuloka.domain.repository.SharedLokaRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.SyncRepository
 import app.tuloka.domain.repository.TransferRepository
@@ -112,10 +116,32 @@ class FilesViewModel(
     private val clipboard: FileClipboard,
     private val notices: UserNotices,
     private val mergedFolders: MergedFolders,
-    private val dropRepository: DropRepository
+    private val dropRepository: DropRepository,
+    private val sharedLoka: SharedLokaRepository,
+    private val activeChannel: ActiveChannel
 ) : ViewModel() {
 
     private val folderId: String? = savedStateHandle.toRoute<Route.Files>().folderId
+
+    /** What the signed-in person may do in this Loka, so the menu hides what would be refused. */
+    private val lokaAccess: Flow<LokaAccess> = activeChannel.observe()
+        .flatMapLatest { chatId -> sharedLoka.observeAccess(chatId) }
+
+    val canUpload: StateFlow<Boolean> = lokaAccess
+        .map { it.allows(LokaPermission.UPLOAD) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val canDownload: StateFlow<Boolean> = lokaAccess
+        .map { it.allows(LokaPermission.DOWNLOAD) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val canTrash: StateFlow<Boolean> = lokaAccess
+        .map { it.allows(LokaPermission.DELETE) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    private val canSeeHidden: StateFlow<Boolean> = lokaAccess
+        .map { it.allows(LokaPermission.VIEW_HIDDEN) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val listPosition = ListPosition(savedStateHandle)
 
@@ -190,8 +216,12 @@ class FilesViewModel(
     private val insideArchived: Flow<Boolean> = folderPath.map { path -> path.any { it.isArchived } }
         .distinctUntilChanged()
 
+    /** Being inside a hidden folder is not the same as being allowed to see hidden things. */
+    private val showsHidden: Flow<Boolean> =
+        combine(insideHidden, canSeeHidden) { inside, allowed -> inside && allowed }
+
     private val querySpec: Flow<FileQuerySpec> =
-        combine(settingsRepository.preferences, insideHidden, insideArchived) { prefs, hidden, archived ->
+        combine(settingsRepository.preferences, showsHidden, insideArchived) { prefs, hidden, archived ->
             FileQuerySpec(
                 folderId = folderId,
                 filterByFolder = true,
@@ -230,7 +260,7 @@ class FilesViewModel(
         selectionCapabilities,
         folderSelection,
         combine(currentFolder, folderPath) { folder, path -> folder to path },
-        combine(settingsRepository.preferences, insideHidden, insideArchived) { prefs, hidden, archived ->
+        combine(settingsRepository.preferences, showsHidden, insideArchived) { prefs, hidden, archived ->
             Triple(prefs, hidden, archived)
         }.flatMapLatest { (prefs, hidden, archived) ->
             fileRepository.observeFolders(

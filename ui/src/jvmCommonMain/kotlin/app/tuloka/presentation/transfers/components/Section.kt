@@ -1,5 +1,6 @@
 package app.tuloka.presentation.transfers.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -22,17 +23,19 @@ internal fun LazyListScope.section(
     title: String,
     transfers: List<TransferTask>,
     total: Int,
+    summary: (@Composable () -> Unit)? = null,
     content: @Composable (TransferTask) -> Unit
 ) {
     if (transfers.isEmpty()) return
     item(key = "header-$sectionKey") {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier
-                .padding(top = 8.dp, bottom = 2.dp)
-                .semantics { heading() }
-        )
+        Column(Modifier.padding(top = 8.dp, bottom = 2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() }
+            )
+            summary?.invoke()
+        }
     }
     items(transfers, key = { "$sectionKey-${it.id}" }) { transfer ->
         content(transfer)
