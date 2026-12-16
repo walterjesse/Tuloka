@@ -84,9 +84,11 @@ import app.tuloka.presentation.home.components.BackupCard
 import app.tuloka.presentation.home.components.FirstBackupCard
 import app.tuloka.presentation.home.components.CollectionLinks
 import app.tuloka.presentation.home.components.PendingSyncCard
+import app.tuloka.presentation.home.components.SendToDeviceCard
 import app.tuloka.presentation.home.components.SectionHeader
 import app.tuloka.presentation.home.components.StorageCard
 import app.tuloka.presentation.navigation.LocalBottomBarInset
+import app.tuloka.presentation.platform.LocalMultiFilePicker
 import app.tuloka.presentation.platform.LocalPermissionRequester
 import app.tuloka.presentation.platform.LocalPlatformCapabilities
 import app.tuloka.presentation.preview.PreviewSequence
@@ -133,6 +135,13 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val permissionRequester = LocalPermissionRequester.current
     val capabilities = LocalPlatformCapabilities.current
+    val uploadPicker = LocalMultiFilePicker.current
+    val dropFolderId by viewModel.dropFolderId.collectAsStateWithLifecycle()
+    val onSendToDevices: () -> Unit = {
+        uploadPicker.pick { references ->
+            if (references.isNotEmpty()) viewModel.sendToDevices(references)
+        }
+    }
 
     val lockedFiles by viewModel.lockedFilesPrompt.collectAsStateWithLifecycle()
     if (lockedFiles > 0) {
@@ -315,6 +324,17 @@ fun HomeScreen(
                     item(key = "pending-sync") {
                         Column(Modifier.animateItem()) {
                             PendingSyncCard(pending = shownSync, onSyncNow = viewModel::syncNow)
+                        }
+                    }
+                }
+                if (state.activeChannel != null) {
+                    item(key = "device-drop") {
+                        Column(Modifier.animateItem()) {
+                            SendToDeviceCard(
+                                hasFolder = dropFolderId != null,
+                                onSend = onSendToDevices,
+                                onOpenFolder = { dropFolderId?.let(onOpenFolder) }
+                            )
                         }
                     }
                 }

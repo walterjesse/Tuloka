@@ -24,6 +24,7 @@ as required by section 4(b) of the licence.
 - Android: periodic backup-health alert (notifies when automatic backup has
   been idle beyond its schedule) and a weekly backup recap notification
 - Kiswahili (`values-sw`) partial translation; launcher icon picker removed
+- Home: **Send to device** card uses a shared "Tuloka Drop" folder in the active Loka to move picked files between devices signed in to the same Telegram account
 
 ## Unchanged upstream behaviour
 

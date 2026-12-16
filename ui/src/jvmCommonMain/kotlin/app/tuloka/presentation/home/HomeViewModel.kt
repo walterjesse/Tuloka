@@ -3,6 +3,8 @@ package app.tuloka.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tuloka.core.common.AppResult
+import app.tuloka.core.files.FileImporter
+import app.tuloka.core.files.ImportedFile
 import app.tuloka.core.network.NetworkMonitor
 import app.tuloka.core.network.NetworkStatus
 import app.tuloka.core.permissions.PermissionChecker
@@ -31,10 +33,14 @@ import app.tuloka.presentation.common.toUiText
 import app.tuloka.resources.Res
 import app.tuloka.resources.home_backing_up_new_files
 import app.tuloka.resources.home_nothing_new_to_back_up
+import app.tuloka.resources.home_send_to_device_added
+import app.tuloka.resources.home_send_to_device_failed
+import app.tuloka.resources.home_send_to_device_sending
 import app.tuloka.resources.home_queued_files
 import app.tuloka.resources.home_switched_drive
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +59,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
@@ -70,7 +77,8 @@ class HomeViewModel(
     private val channelRepository: ChannelRepository,
     private val powerMonitor: PowerMonitor,
     private val folderDao: FolderDao,
-    private val publishScheduler: PublishScheduler
+    private val publishScheduler: PublishScheduler,
+    private val fileImporter: FileImporter
 ) : ViewModel() {
 
     private val missingPermissions = MutableStateFlow(permissionChecker.missingCritical())
@@ -316,6 +324,117 @@ class HomeViewModel(
         }
     }
 
+    /** The shared folder that carries hand-picked files between a person's signed-in devices. */
+    val dropFolderId: StateFlow<String?> = activeChannel.observe()
+        .flatMapLatest {
+            fileRepository.observeFolders(parentId = null, showHidden = true, showArchived = true)
+                .map { folders ->
+                    folders.firstOrNull { it.name.equals(DROP_FOLDER_NAME, ignoreCase = true) }?.id
+                }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Imports hand-picked files into the Tuloka Drop folder and queues them for upload, so every
+     * other device signed in to the same Telegram account can open and download them.
+     */
+    fun sendToDevices(references: List<String>) {
+        if (references.isEmpty() || !dropSending.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                _messages.tryEmit(UiText.Resource(Res.string.home_send_to_device_sending))
+                val (added, failed) = withContext(Dispatchers.IO) {
+                    val folderId = ensureDropFolderId()
+                        ?: return@withContext 0 to references.size
+                    var added = 0
+                    var failed = 0
+                    for (reference in references) {
+                        for (source in fileImporter.expand(reference)) {
+                            val imported = fileImporter.import(source.reference)
+                            if (imported == null) {
+                                failed++
+                                continue
+                            }
+                            if (addToDrop(imported, folderId)) added++ else failed++
+                        }
+                    }
+                    added to failed
+                }
+                if (added > 0) {
+                    publishScheduler.kick()
+                    _messages.tryEmit(UiText.Resource(Res.string.home_send_to_device_added))
+                } else if (failed > 0) {
+                    _messages.tryEmit(UiText.Resource(Res.string.home_send_to_device_failed))
+                }
+            } finally {
+                dropSending.set(false)
+            }
+        }
+    }
+
+    private suspend fun ensureDropFolderId(): String? {
+        fileRepository.observeFolders(parentId = null, showHidden = true, showArchived = true)
+            .first()
+            .firstOrNull { it.name.equals(DROP_FOLDER_NAME, ignoreCase = true) }
+            ?.let { return it.id }
+        return when (val created = fileRepository.createFolder(null, DROP_FOLDER_NAME)) {
+            is AppResult.Success -> created.value.id
+            is AppResult.Failure -> fileRepository
+                .observeFolders(parentId = null, showHidden = true, showArchived = true)
+                .first()
+                .firstOrNull { it.name.equals(DROP_FOLDER_NAME, ignoreCase = true) }
+                ?.id
+        }
+    }
+
+    private suspend fun addToDrop(imported: ImportedFile, folderId: String): Boolean = try {
+        val existing = fileRepository.findDuplicate(imported.path)
+        if (existing != null) {
+            fileImporter.discard(imported)
+            if (existing.folderId == folderId) {
+                true
+            } else {
+                when (val copied = fileRepository.copyFiles(listOf(existing.id), folderId)) {
+                    is AppResult.Success -> copied.value > 0
+                    is AppResult.Failure -> false
+                }
+            }
+        } else {
+            when (val result = fileRepository.importLocalFile(imported.path, folderId, imported.name)) {
+                is AppResult.Success -> {
+                    val file = result.value
+                    if (file.folderId == folderId) {
+                        if (!file.hasRemoteCopy) {
+                            when (transferRepository.enqueueUpload(file.id)) {
+                                is AppResult.Success -> true
+                                is AppResult.Failure -> false
+                            }
+                        } else true
+                    } else {
+                        // The same local path lives in another folder; copy it into the drop and
+                        // let the pending uploader pick the fresh local copy up.
+                        when (val copied = fileRepository.copyFiles(listOf(file.id), folderId)) {
+                            is AppResult.Success -> if (copied.value > 0) {
+                                transferRepository.enqueuePendingUploads()
+                                true
+                            } else false
+
+                            is AppResult.Failure -> false
+                        }
+                    }
+                }
+
+                is AppResult.Failure -> {
+                    fileImporter.discard(imported)
+                    false
+                }
+            }
+        }
+    } catch (e: Exception) {
+        fileImporter.discard(imported)
+        false
+    }
+
     fun lockNow() = appLockManager.lockNow()
 
     fun refreshPermissions() {
@@ -324,6 +443,8 @@ class HomeViewModel(
 
     private companion object {
         const val COUNTS_DEBOUNCE_MS = 300L
+        const val DROP_FOLDER_NAME = "Tuloka Drop"
         val firstConnectClaimed = AtomicBoolean(false)
+        val dropSending = AtomicBoolean(false)
     }
 }

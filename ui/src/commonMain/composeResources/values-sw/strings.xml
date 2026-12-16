@@ -370,4 +370,11 @@
     <string name="home_first_backup_title">Nakala rudufu yako ya kwanza imekamilika</string>
     <string name="home_first_backup_message">%1$s sasa iko salama katika Loka yako · faili %2$d zimehifadhiwa nakala</string>
     <string name="home_first_backup_dismiss">Vizuri</string>
+    <string name="home_send_to_device_title">Tuma kwa kifaa</string>
+    <string name="home_send_to_device_subtitle">Chagua faili hapa na uzifungue kwenye simu yako nyingine au PC — zote zimeingia katika akaunti hii.</string>
+    <string name="home_send_to_device_action">Tuma faili</string>
+    <string name="home_send_to_device_open">Fungua Tuloka Drop</string>
+    <string name="home_send_to_device_sending">Inatuma faili kwenye vifaa vyako…</string>
+    <string name="home_send_to_device_added">Faili zimeongezwa kwenye Tuloka Drop — tayari kwenye vifaa vyako vingine</string>
+    <string name="home_send_to_device_failed">Imeshindikana kutuma faili hizo. Jaribu tena.</string>
 </resources>

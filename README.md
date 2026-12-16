@@ -24,6 +24,7 @@ and never sends your files anywhere else.
 - **Browse and search** your files, favorites, hidden and archived items,
   with a trash that expires on your schedule
 - **Streaming playback** and inline previews for images, text, ZIP and PDF
+- **Send to device** — pick files into the shared *Tuloka Drop* folder and open them on the phone, PC or Mac signed in to the same account
 - **Multiple Lokas**, transfers with pause/resume, duplicate detection
 - **Android and desktop** (Windows, Linux, macOS) from one codebase
 

@@ -316,6 +316,14 @@
     <string name="home_sync_now">Sync now</string>
     <string name="home_section_favorites">Favorites</string>
     <string name="home_see_all">See all</string>
+    <string name="home_send_to_device_title">Send to device</string>
+    <string name="home_send_to_device_subtitle">Pick files here and open them on your other phone or PC — all signed in to this account.</string>
+    <string name="home_send_to_device_action">Send files</string>
+    <string name="home_send_to_device_open">Open Tuloka Drop</string>
+    <string name="home_send_to_device_sending">Sending files to your devices…</string>
+    <string name="home_send_to_device_added">Files added to Tuloka Drop — ready on your other devices</string>
+    <string name="home_send_to_device_failed">Couldn't send those files. Try again.</string>
+
     <string name="home_first_backup_title">Your first backup is done</string>
     <string name="home_first_backup_message">%1$s is now safe in your Loka · %2$d files backed up</string>
     <string name="home_first_backup_dismiss">Great</string>
