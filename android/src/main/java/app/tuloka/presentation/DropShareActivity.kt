@@ -74,18 +74,24 @@ class DropShareActivity : ComponentActivity() {
         }
     }
 
-    private fun sharedUris(intent: Intent?): List<Uri> = when (intent?.action) {
-        Intent.ACTION_SEND -> listOfNotNull(
-            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-        )
+    private fun sharedUris(intent: Intent?): List<Uri> {
+        val direct = when (intent?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            )
 
-        Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
-            intent,
-            Intent.EXTRA_STREAM,
-            Uri::class.java
-        ).orEmpty()
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                Uri::class.java
+            ).orEmpty()
 
-        else -> emptyList()
+            else -> emptyList()
+        }
+        if (direct.isNotEmpty()) return direct
+        // Plenty of file managers attach the share to the clip data only.
+        val clip = intent?.clipData ?: return emptyList()
+        return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
     }
 }
 

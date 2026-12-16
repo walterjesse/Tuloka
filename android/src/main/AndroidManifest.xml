@@ -80,6 +80,7 @@
 
         <activity
             android:name=".presentation.DropShareActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/share_target_drop"
