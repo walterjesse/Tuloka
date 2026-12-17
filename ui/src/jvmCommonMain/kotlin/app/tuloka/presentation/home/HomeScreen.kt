@@ -92,6 +92,9 @@ import app.tuloka.presentation.home.components.PendingSyncCard
 import app.tuloka.presentation.home.components.SendToDeviceCard
 import app.tuloka.presentation.home.components.SectionHeader
 import app.tuloka.presentation.home.components.StorageCard
+import app.tuloka.presentation.lan.LanLaunchRequests
+import app.tuloka.presentation.lan.LanTab
+import app.tuloka.presentation.lan.LanTransferCard
 import app.tuloka.presentation.navigation.LocalBottomBarInset
 import app.tuloka.presentation.platform.LocalMultiFilePicker
 import app.tuloka.presentation.platform.LocalPermissionRequester
@@ -117,6 +120,7 @@ import app.tuloka.resources.home_send_text_hint
 import app.tuloka.resources.home_send_text_send
 import app.tuloka.resources.home_send_text_title
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -150,6 +154,7 @@ fun HomeScreen(
     val dropArrivals by viewModel.dropArrivals.collectAsStateWithLifecycle()
     val dropSending by viewModel.dropSending.collectAsStateWithLifecycle()
     var showSendText by remember { mutableStateOf(false) }
+    val lanLaunchRequests = koinInject<LanLaunchRequests>()
     val onSendToDevices: () -> Unit = {
         uploadPicker.pick { references ->
             if (references.isNotEmpty()) viewModel.sendToDevices(references)
@@ -364,6 +369,14 @@ fun HomeScreen(
                         Column(Modifier.animateItem()) {
                             PendingSyncCard(pending = shownSync, onSyncNow = viewModel::syncNow)
                         }
+                    }
+                }
+                item(key = "lan-transfer") {
+                    Column(Modifier.animateItem()) {
+                        LanTransferCard(
+                            onSend = { lanLaunchRequests.open(LanTab.SEND) },
+                            onReceive = { lanLaunchRequests.open(LanTab.RECEIVE) }
+                        )
                     }
                 }
                 if (state.activeChannel != null) {

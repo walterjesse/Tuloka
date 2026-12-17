@@ -9,6 +9,8 @@ import app.tuloka.presentation.files.FilesViewModel
 import app.tuloka.presentation.gallery.GalleryViewModel
 import app.tuloka.presentation.health.HealthViewModel
 import app.tuloka.presentation.home.HomeViewModel
+import app.tuloka.presentation.lan.LanLaunchRequests
+import app.tuloka.presentation.lan.LanViewModel
 import app.tuloka.presentation.onboarding.OnboardingViewModel
 import app.tuloka.presentation.note.NoteEditorViewModel
 import app.tuloka.presentation.preview.PreviewContentResolver
@@ -29,6 +31,7 @@ val sharedUiModule = module {
     singleOf(::PreviewContentResolver)
     singleOf(::FileClipboard)
     single { UserNotices() }
+    single { LanLaunchRequests() }
     viewModelOf(::AppViewModel)
     viewModelOf(::PreviewViewModel)
     viewModelOf(::ChannelsViewModel)
@@ -36,6 +39,7 @@ val sharedUiModule = module {
     viewModelOf(::FilesViewModel)
     viewModelOf(::GalleryViewModel)
     viewModelOf(::HomeViewModel)
+    viewModelOf(::LanViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::NoteEditorViewModel)
     viewModelOf(::ProxyViewModel)

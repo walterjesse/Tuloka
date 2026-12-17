@@ -28,6 +28,8 @@ import app.tuloka.presentation.platform.LocalTextClipboard
 import app.tuloka.presentation.platform.LocalExplorerMenu
 import app.tuloka.presentation.platform.LocalFolderPicker
 import app.tuloka.presentation.platform.LocalImagePicker
+import app.tuloka.presentation.platform.LanPermissionRequester
+import app.tuloka.presentation.platform.LocalLanPermissionRequester
 import app.tuloka.presentation.platform.LocalLauncherIconOptions
 import app.tuloka.presentation.platform.LocalMultiFilePicker
 import app.tuloka.presentation.platform.LocalPermissionRequester
@@ -170,6 +172,9 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
     val deviceOwnerGate = remember {
         DeviceOwnerGate { _, _, _, onConfirmed -> onConfirmed() }
     }
+    val lanPermissionRequester = remember {
+        LanPermissionRequester { onResult -> onResult(true) }
+    }
 
     val appIcon: @Composable (Modifier) -> Unit = { modifier ->
         Image(
@@ -202,6 +207,7 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         LocalFileRevealer provides fileRevealer,
         LocalPlatformCapabilities provides capabilities,
         LocalLauncherIconOptions provides DesktopLauncherIconOptions,
+        LocalLanPermissionRequester provides lanPermissionRequester,
         content = content
     )
 }

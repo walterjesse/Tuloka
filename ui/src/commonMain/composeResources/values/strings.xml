@@ -1273,4 +1273,48 @@
         <item>Rainbow</item>
         <item>Fruit salad</item>
     </string-array>
+    <!-- Nearby LAN transfer -->
+    <string name="home_lan_title">Nearby transfer</string>
+    <string name="home_lan_subtitle">Send files straight to another Tuloka device on this Wi-Fi. No internet needed.</string>
+    <string name="home_lan_send_action">Send files</string>
+    <string name="home_lan_receive_action">Receive files</string>
+    <string name="lan_title">Nearby transfer</string>
+    <string name="lan_permission_denied">Allow local network access for Tuloka in system settings, then try again.</string>
+    <string name="lan_tab_send">Send</string>
+    <string name="lan_tab_receive">Receive</string>
+    <string name="lan_close">Close</string>
+    <string name="lan_progress_percent">%1$d%%</string>
+    <string name="lan_send_files_label">Files</string>
+    <string name="lan_send_choose_files">Choose files</string>
+    <string name="lan_send_change_files">Change files</string>
+    <string name="lan_send_files_summary">%1$d file(s), %2$s</string>
+    <string name="lan_send_no_files">None of the chosen files could be read.</string>
+    <string name="lan_send_devices_label">Devices on this network</string>
+    <string name="lan_send_searching">Searching...</string>
+    <string name="lan_send_search_again">Search again</string>
+    <string name="lan_send_no_devices">No devices found. Ask the other device for its address under Receive and enter it below.</string>
+    <string name="lan_send_manual_label">Device address</string>
+    <string name="lan_send_manual_hint">192.168.1.20</string>
+    <string name="lan_send_manual_use">Use address</string>
+    <string name="lan_send_selected_device">Sending to %1$s</string>
+    <string name="lan_send_pin_label">Pairing PIN</string>
+    <string name="lan_send_pin_hint">6-digit PIN shown on the other device</string>
+    <string name="lan_send_action">Send</string>
+    <string name="lan_send_sent">Sent %1$d file(s).</string>
+    <string name="lan_send_rejected">The other device declined the files.</string>
+    <string name="lan_send_wrong_pin">Wrong PIN. Check the PIN on the other device and try again.</string>
+    <string name="lan_send_failed">Could not send the files: %1$s</string>
+    <string name="lan_receive_pin_title">Show this PIN on the sending device</string>
+    <string name="lan_receive_hint">Files go into a folder you choose each time.</string>
+    <string name="lan_receive_start">Start receiving</string>
+    <string name="lan_receive_stop">Stop receiving</string>
+    <string name="lan_receive_waiting">Waiting for another device...</string>
+    <string name="lan_receive_incoming_title">Incoming files</string>
+    <string name="lan_receive_incoming_summary">%1$d file(s), %2$s</string>
+    <string name="lan_receive_choose_folder">Choose folder...</string>
+    <string name="lan_receive_decline">Decline</string>
+    <string name="lan_receive_saved">Saved %1$d file(s) to %2$s.</string>
+    <string name="lan_receive_wrong_pin">A device tried to send with the wrong PIN.</string>
+    <string name="lan_receive_checksum">A file arrived damaged and was not kept.</string>
+    <string name="lan_receive_failed">Could not receive the files: %1$s</string>
 </resources>

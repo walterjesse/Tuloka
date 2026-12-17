@@ -22,6 +22,7 @@ import app.tuloka.core.files.LocalCopyDeleter
 import app.tuloka.core.files.PendingShare
 import app.tuloka.core.files.SpaceCleanupScheduler
 import app.tuloka.core.files.sharedFilesModule
+import app.tuloka.core.lan.LanTransferManager
 import app.tuloka.core.logging.debugLogModule
 import app.tuloka.core.media.ChannelPhotoPreparer
 import app.tuloka.core.media.MediaMetadataExtractor
@@ -116,11 +117,18 @@ import app.tuloka.desktop.transfer.DesktopTransferScheduler
 import app.tuloka.desktop.tray.DesktopBackgroundPolicy
 import app.tuloka.domain.usecase.useCaseModule
 import app.tuloka.presentation.di.sharedUiModule
+import app.tuloka.presentation.platform.FileLanSourceFile
+import app.tuloka.presentation.platform.LanIdentity
+import app.tuloka.presentation.platform.LanSourceResolver
 import app.tuloka.presentation.platform.PlatformCapabilities
 import app.tuloka.presentation.platform.PowerSaveMonitor
 import app.tuloka.presentation.platform.StandardFolderPaths
 import java.io.File
+import java.net.InetAddress
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okio.Path.Companion.toOkioPath
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -183,6 +191,39 @@ val desktopModule = module {
     singleOf(::DesktopBackgroundPolicy)
     singleOf(::DesktopLocalDataWiper) bind LocalDataWiper::class
     singleOf(::DesktopPublishScheduler) bind PublishScheduler::class
+    single<LanIdentity> {
+        val storagePaths = get<AppStoragePaths>()
+        val idFile = File(storagePaths.filesDir, "lan-device-id.txt")
+        val deviceId = runCatching { idFile.readText().trim() }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?: UUID.randomUUID().toString().also { id ->
+                runCatching {
+                    idFile.parentFile?.mkdirs()
+                    idFile.writeText(id)
+                }
+            }
+        val hostName = runCatching {
+            System.getenv("COMPUTERNAME") ?: InetAddress.getLocalHost().hostName
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Computer"
+        LanIdentity(deviceId, hostName)
+    }
+    single {
+        val identity = get<LanIdentity>()
+        LanTransferManager(
+            deviceId = identity.deviceId,
+            deviceName = identity.deviceName,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        )
+    }
+    single<LanSourceResolver> {
+        LanSourceResolver { references ->
+            references.mapNotNull { path ->
+                val file = File(path)
+                if (file.isFile) FileLanSourceFile(file) else null
+            }
+        }
+    }
     single<TelegramClient> {
         DesktopTelegramClient(get(), get(), get(), BuildInfo.VERSION)
     }

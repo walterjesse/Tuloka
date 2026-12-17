@@ -83,6 +83,7 @@
     <string name="tray_open">Open Tuloka</string>
     <string name="tray_back_up_now">Back up now</string>
     <string name="tray_send_to_drop">Send files to Tuloka Drop…</string>
+    <string name="tray_send_nearby">Send files to a nearby device…</string>
     <string name="tray_sync_folder">Sync folder now</string>
     <string name="tray_send_clipboard">Send clipboard to Tuloka Drop</string>
     <string name="drop_sent_title">Sent to Tuloka Drop</string>

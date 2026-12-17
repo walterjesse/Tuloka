@@ -1,6 +1,9 @@
 package app.tuloka.presentation.platform
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Environment
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -184,6 +187,24 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         }
     }
 
+    val lanPermissionCallback = remember { CallbackHolder<Boolean>() }
+    val lanPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> lanPermissionCallback.fire(granted) }
+    val lanPermissionRequester = remember {
+        LanPermissionRequester { onResult ->
+            val granted = Build.VERSION.SDK_INT < 37 ||
+                context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) ==
+                PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                onResult(true)
+            } else {
+                lanPermissionCallback.arm(onResult)
+                lanPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            }
+        }
+    }
+
     val systemScreens = remember(context) {
         object : SystemScreens {
             override fun openAppSettings() = openAppSettings(context)
@@ -233,6 +254,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalTextClipboard provides textClipboard,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,
         LocalPermissionRequester provides permissionRequester,
+        LocalLanPermissionRequester provides lanPermissionRequester,
         LocalSystemScreens provides systemScreens,
         LocalDeviceOwnerGate provides deviceOwnerGate,
         LocalAppVersion provides BuildConfig.VERSION_NAME,

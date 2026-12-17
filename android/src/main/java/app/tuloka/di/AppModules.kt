@@ -49,5 +49,6 @@ val appModules = listOf(
     debugLogModule,
     transferEngineModule,
     useCaseModule,
-    presentationModule
+    presentationModule,
+    lanModule
 )

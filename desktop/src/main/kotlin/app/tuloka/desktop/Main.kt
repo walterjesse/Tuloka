@@ -29,7 +29,6 @@ import coil3.compose.setSingletonImageLoaderFactory
 import coil3.key.Keyer
 import coil3.request.Options
 import coil3.request.crossfade
-import app.tuloka.core.common.AppResult
 import app.tuloka.core.files.AppStoragePaths
 import app.tuloka.core.files.PendingShare
 import app.tuloka.core.logging.DebugLogController
@@ -53,14 +52,8 @@ import app.tuloka.desktop.resources.tray_open
 import app.tuloka.desktop.resources.tray_quit
 import app.tuloka.desktop.resources.tray_running_message
 import app.tuloka.desktop.resources.tray_running_title
-import app.tuloka.desktop.resources.tray_send_clipboard
-import app.tuloka.desktop.resources.tray_send_to_drop
+import app.tuloka.desktop.resources.tray_send_nearby
 import app.tuloka.desktop.resources.tray_sync_folder
-import app.tuloka.desktop.resources.drop_arrival_message
-import app.tuloka.desktop.resources.drop_arrival_title
-import app.tuloka.desktop.resources.drop_sent_message
-import app.tuloka.desktop.resources.drop_sent_text_message
-import app.tuloka.desktop.resources.drop_sent_title
 import app.tuloka.desktop.resources.tray_update_message
 import app.tuloka.desktop.resources.tray_update_title
 import app.tuloka.desktop.startup.DesktopAutoStart
@@ -80,13 +73,14 @@ import app.tuloka.domain.model.AppTheme
 import app.tuloka.domain.model.BackupTrigger
 import app.tuloka.domain.model.LauncherIcon
 import app.tuloka.domain.repository.BackupRepository
-import app.tuloka.domain.repository.DropRepository
 import app.tuloka.domain.repository.SyncFolderRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.TransferRepository
 import app.tuloka.domain.repository.TrashRepository
 import app.tuloka.presentation.TulokaApp
+import app.tuloka.presentation.lan.LanLaunchRequests
+import app.tuloka.presentation.lan.LanTab
 import app.tuloka.presentation.theme.systemDarkTheme
 import app.tuloka.resources.Res as SharedRes
 import app.tuloka.resources.app_name
@@ -96,7 +90,6 @@ import java.awt.FileDialog
 import java.awt.GraphicsEnvironment
 import java.awt.Frame
 import java.awt.Taskbar
-import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.dnd.DnDConstants
 import java.awt.dnd.DropTarget
@@ -343,24 +336,8 @@ fun main(args: Array<String>) {
         }
         LaunchedEffect(Unit) {
             if (sendTargets.isNotEmpty()) {
-                backgroundScope.launch {
-                    val report = runCatching {
-                        getKoin().get<DropRepository>().send(sendTargets)
-                    }.getOrNull()
-                    if (report != null && report.total > 0) {
-                        runCatching {
-                            trayState.sendNotification(
-                                Notification(
-                                    getString(DesktopRes.string.drop_sent_title),
-                                    getString(
-                                        DesktopRes.string.drop_sent_message,
-                                        report.total
-                                    )
-                                )
-                            )
-                        }
-                    }
-                }
+                showWindow()
+                getKoin().get<LanLaunchRequests>().open(LanTab.SEND, sendTargets)
             }
             instanceSignal.showRequests().collect { showWindow() }
         }
@@ -377,19 +354,8 @@ fun main(args: Array<String>) {
         }
         LaunchedEffect(Unit) {
             instanceSignal.sendRequests().collect { paths ->
-                val report = runCatching {
-                    getKoin().get<DropRepository>().send(paths)
-                }.getOrNull()
-                if (report != null && report.total > 0) {
-                    runCatching {
-                        trayState.sendNotification(
-                            Notification(
-                                getString(DesktopRes.string.drop_sent_title),
-                                getString(DesktopRes.string.drop_sent_message, report.total)
-                            )
-                        )
-                    }
-                }
+                showWindow()
+                getKoin().get<LanLaunchRequests>().open(LanTab.SEND, paths)
             }
         }
         LaunchedEffect(Unit) {
@@ -401,46 +367,6 @@ fun main(args: Array<String>) {
                     runCatching { syncFolder.runOnce() }
                 }
                 delay(SYNC_INTERVAL_MS)
-            }
-        }
-        LaunchedEffect(Unit) {
-            val dropRepository = getKoin().get<DropRepository>()
-            val settings = getKoin().get<SettingsRepository>()
-            var known = emptySet<String>()
-            var firstPass = true
-            while (true) {
-                val arrivals = runCatching {
-                    dropRepository.observeArrivals().first()
-                }.getOrDefault(emptyList())
-                // Files already waiting at launch stay quiet; only later arrivals notify.
-                val fresh = if (firstPass) {
-                    emptyList()
-                } else {
-                    arrivals.filterNot { it.id in known }
-                }
-                known = arrivals.mapTo(mutableSetOf()) { it.id }
-                val prefs = runCatching { settings.preferences.first() }.getOrNull()
-                if (prefs != null) {
-                    val shouldFetch = arrivals.isNotEmpty() && (firstPass || fresh.isNotEmpty())
-                    if (prefs.dropAutoDownload && shouldFetch) {
-                        runCatching { dropRepository.autoDownloadArrivals() }
-                    }
-                    if (prefs.dropNotifications && fresh.isNotEmpty()) {
-                        runCatching {
-                            trayState.sendNotification(
-                                Notification(
-                                    getString(DesktopRes.string.drop_arrival_title),
-                                    getString(
-                                        DesktopRes.string.drop_arrival_message,
-                                        fresh.size
-                                    )
-                                )
-                            )
-                        }
-                    }
-                }
-                firstPass = false
-                delay(30_000)
             }
         }
         LaunchedEffect(Unit) {
@@ -486,10 +412,10 @@ fun main(args: Array<String>) {
                 onAction = showWindow,
                 menu = {
                     Item(stringResource(DesktopRes.string.tray_open), onClick = showWindow)
-                    Item(stringResource(DesktopRes.string.tray_send_to_drop), onClick = {
+                    Item(stringResource(DesktopRes.string.tray_send_nearby), onClick = {
                         val dialog = FileDialog(
                             null as Frame?,
-                            "Tuloka Drop",
+                            "Tuloka",
                             FileDialog.LOAD
                         ).apply {
                             isMultipleMode = true
@@ -497,49 +423,8 @@ fun main(args: Array<String>) {
                         }
                         val paths = dialog.files?.map { it.absolutePath }.orEmpty()
                         if (paths.isNotEmpty()) {
-                            backgroundScope.launch {
-                                val report = runCatching {
-                                    getKoin().get<DropRepository>().send(paths)
-                                }.getOrNull()
-                                if (report != null && report.total > 0) {
-                                    runCatching {
-                                        trayState.sendNotification(
-                                            Notification(
-                                                getString(DesktopRes.string.drop_sent_title),
-                                                getString(
-                                                    DesktopRes.string.drop_sent_message,
-                                                    report.total
-                                                )
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    })
-                    Item(stringResource(DesktopRes.string.tray_send_clipboard), onClick = {
-                        val text = runCatching {
-                            Toolkit.getDefaultToolkit().systemClipboard
-                                .getData(DataFlavor.stringFlavor) as? String
-                        }.getOrNull()
-                        if (!text.isNullOrBlank()) {
-                            backgroundScope.launch {
-                                val sent = runCatching {
-                                    getKoin().get<DropRepository>().sendText(text, "Clipboard")
-                                }.getOrNull()
-                                if (sent is AppResult.Success) {
-                                    runCatching {
-                                        trayState.sendNotification(
-                                            Notification(
-                                                getString(DesktopRes.string.drop_sent_title),
-                                                getString(
-                                                    DesktopRes.string.drop_sent_text_message
-                                                )
-                                            )
-                                        )
-                                    }
-                                }
-                            }
+                            showWindow()
+                            getKoin().get<LanLaunchRequests>().open(LanTab.SEND, paths)
                         }
                     })
                     Item(stringResource(DesktopRes.string.tray_sync_folder), onClick = {
@@ -592,24 +477,8 @@ fun main(args: Array<String>) {
                         }.getOrDefault(emptyList())
                         event.dropComplete(paths.isNotEmpty())
                         if (paths.isNotEmpty()) {
-                            backgroundScope.launch {
-                                val report = runCatching {
-                                    getKoin().get<DropRepository>().send(paths)
-                                }.getOrNull()
-                                if (report != null && report.total > 0) {
-                                    runCatching {
-                                        trayState.sendNotification(
-                                            Notification(
-                                                getString(DesktopRes.string.drop_sent_title),
-                                                getString(
-                                                    DesktopRes.string.drop_sent_message,
-                                                    report.total
-                                                )
-                                            )
-                                        )
-                                    }
-                                }
-                            }
+                            showWindow()
+                            getKoin().get<LanLaunchRequests>().open(LanTab.SEND, paths)
                         }
                     }
                 }

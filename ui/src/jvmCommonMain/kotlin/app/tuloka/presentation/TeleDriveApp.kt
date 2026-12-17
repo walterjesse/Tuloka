@@ -38,10 +38,13 @@ import app.tuloka.presentation.components.glass.rememberGlassBackdrop
 import app.tuloka.presentation.components.SessionBrokenDialog
 import app.tuloka.presentation.components.DamagedUploadsDialog
 import app.tuloka.presentation.components.UpdateDialog
+import app.tuloka.presentation.lan.LanLaunchRequests
+import app.tuloka.presentation.lan.LanTransferDialog
 import app.tuloka.presentation.platform.LocalAppVersion
 import app.tuloka.presentation.platform.LocalUrlOpener
 import app.tuloka.presentation.theme.TulokaTheme
 import app.tuloka.presentation.theme.systemDarkTheme
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import app.tuloka.presentation.common.platformConfiguration
 import app.tuloka.presentation.scaffold.MainScaffold
@@ -74,6 +77,8 @@ fun TulokaApp(
         AppTheme.SYSTEM -> systemDarkTheme()
     }
 
+    val lanLaunchRequests = koinInject<LanLaunchRequests>()
+    val lanRequest by lanLaunchRequests.request.collectAsStateWithLifecycle()
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
     val sessionBroken by viewModel.sessionBroken.collectAsStateWithLifecycle()
     val sessionRevoked by viewModel.sessionRevoked.collectAsStateWithLifecycle()
@@ -163,6 +168,13 @@ fun TulokaApp(
                 DamagedUploadsDialog(
                     fileNames = damagedUploadNames,
                     onDismiss = viewModel::dismissDamagedUploads
+                )
+            }
+            lanRequest?.takeIf { !state.loading && !state.locked }?.let { request ->
+                LanTransferDialog(
+                    initialTab = request.tab,
+                    initialFiles = request.paths,
+                    onDismiss = lanLaunchRequests::consume
                 )
             }
             pendingUpdate?.takeIf { !state.loading && !state.locked }?.let { release ->
