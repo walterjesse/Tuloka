@@ -1,5 +1,7 @@
 package app.tuloka.core.transfer
 
+import app.tuloka.core.diagnostics.RecentErrorLog
+
 import app.tuloka.core.common.SafeLog
 import app.tuloka.core.crypto.DriveKeys
 import app.tuloka.core.crypto.KeyUnavailableException
@@ -108,6 +110,7 @@ class TransferExecutor(
     override suspend fun execute(transfer: TransferEntity): TransferOutcome {
         // A right can be taken away after the transfer was queued, so it is asked again here.
         if (denied(transfer)) {
+            RecentErrorLog.record("transfer", "permission denied for ${transfer.type}")
             return TransferOutcome.Failed(messages.permissionDenied, permanent = true)
         }
         val outcome = try {
@@ -116,11 +119,13 @@ class TransferExecutor(
                 TransferType.DOWNLOAD, TransferType.RESTORE -> executeDownload(transfer)
             }
         } catch (_: KeyUnavailableException) {
+            RecentErrorLog.record("transfer", "encryption key unavailable for ${transfer.type}")
             TransferOutcome.Failed(messages.keyMissing)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             SafeLog.w(TAG, "Transfer ${transfer.id} failed unexpectedly", e)
+            RecentErrorLog.record("transfer", "unexpected error during ${transfer.type} (${e::class.simpleName})")
             TransferOutcome.Failed(messages.unexpected)
         }
         return if (outcome is TransferOutcome.Failed && sourceGone(transfer)) {
@@ -143,6 +148,11 @@ class TransferExecutor(
     /** Telegram's English message is replaced by the app's own words, so failures group in any language. */
     private fun telegramFailure(e: TelegramException): TransferOutcome.Failed {
         val seconds = e.retryAfterSeconds
+        RecentErrorLog.record(
+            "telegram",
+            if (e.isRateLimit) "rate limited, retry after ${seconds ?: "?"}s"
+            else e.message?.take(120) ?: "telegram error"
+        )
         return if (e.isRateLimit) {
             TransferOutcome.Failed(
                 if (seconds != null) messages.rateLimitedFor(seconds) else messages.rateLimited,

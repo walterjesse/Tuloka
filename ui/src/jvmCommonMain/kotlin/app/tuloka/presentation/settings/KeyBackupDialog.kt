@@ -33,6 +33,7 @@ import app.tuloka.resources.settings_back_encryption_key
 import app.tuloka.resources.settings_hint_optional
 import app.tuloka.resources.settings_passphrase
 import app.tuloka.resources.settings_passphrase_min_length
+import app.tuloka.resources.settings_passphrase_unrecoverable
 import app.tuloka.resources.settings_passphrases_do_not_match
 import app.tuloka.resources.settings_repeat_passphrase
 import app.tuloka.resources.settings_required_encryption_key_wrapped
@@ -69,6 +70,12 @@ fun KeyBackupDialog(
                         text = stringResource(Res.string.settings_required_encryption_key_wrapped),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(Res.string.settings_passphrase_unrecoverable),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
                     )
                     Spacer(Modifier.height(16.dp))
                     OutlinedTextField(

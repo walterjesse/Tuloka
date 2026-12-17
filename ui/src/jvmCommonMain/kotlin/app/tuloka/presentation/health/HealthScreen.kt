@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,10 +28,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import app.tuloka.core.telegram.TelegramConnectionState
 import app.tuloka.presentation.common.Formatters
 import app.tuloka.presentation.common.add
@@ -38,6 +48,8 @@ import app.tuloka.presentation.components.glass.GlassToolbarItem
 import app.tuloka.presentation.components.glass.GlassToolbarTitle
 import app.tuloka.presentation.components.liftedTopAppBarColors
 import app.tuloka.presentation.components.rememberToolbarLift
+import app.tuloka.presentation.platform.LocalAppVersion
+import app.tuloka.presentation.platform.LocalTextClipboard
 import app.tuloka.resources.Res
 import app.tuloka.resources.common_back
 import app.tuloka.resources.health
@@ -54,6 +66,12 @@ import app.tuloka.resources.health_group_transfers
 import app.tuloka.resources.health_last_backup
 import app.tuloka.resources.health_local_only
 import app.tuloka.resources.health_never
+import app.tuloka.resources.health_recovery_body
+import app.tuloka.resources.health_recovery_title
+import app.tuloka.resources.health_diagnostics
+import app.tuloka.resources.health_diagnostics_copied
+import app.tuloka.resources.health_diagnostics_copy
+import app.tuloka.resources.health_diagnostics_hint
 import app.tuloka.resources.health_remote_size
 import app.tuloka.resources.health_duplicates_value
 import app.tuloka.resources.health_waiting
@@ -145,6 +163,12 @@ fun HealthScreen(
                         )
                     )
                 }
+                item(key = "recovery") {
+                    RecoveryNotice()
+                }
+                item(key = "diagnostics") {
+                    DiagnosticsCard(state)
+                }
             }
             VerticalScrollbar(
                 listState,
@@ -166,6 +190,88 @@ private fun connectionLabel(connection: TelegramConnectionState): String = strin
         TelegramConnectionState.WAITING_FOR_NETWORK -> Res.string.settings_state_waiting_network
     }
 )
+
+@Composable
+private fun RecoveryNotice() {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(
+                    text = stringResource(Res.string.health_recovery_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(Res.string.health_recovery_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsCard(state: HealthUiState) {
+    val clipboard = LocalTextClipboard.current
+    val version = LocalAppVersion.current
+    val platform = remember { DiagnosticsText.platformName() }
+    val connection = connectionLabel(state.connection)
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(3_000)
+            copied = false
+        }
+    }
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(Res.string.health_diagnostics),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.health_diagnostics_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    val report = DiagnosticsText.build(version, platform, connection, state)
+                    copied = clipboard.copy(report)
+                }
+            ) {
+                Text(
+                    stringResource(
+                        if (copied) Res.string.health_diagnostics_copied
+                        else Res.string.health_diagnostics_copy
+                    )
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun HealthGroup(title: String, rows: List<Pair<String, String>>) {

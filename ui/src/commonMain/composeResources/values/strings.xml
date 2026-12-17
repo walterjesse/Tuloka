@@ -653,6 +653,12 @@
     <string name="health_duplicates_value">%1$d groups · %2$s can be freed</string>
     <string name="health_last_backup">Last backup</string>
     <string name="health_never">Never</string>
+    <string name="health_recovery_title">Tuloka cannot recover your files</string>
+    <string name="health_recovery_body">If a Loka is encrypted, only its recovery passphrase can open it. Tuloka never sees the passphrase and cannot reset it — if you lose it, the files are lost for good. Keep it safe, somewhere offline.</string>
+    <string name="health_diagnostics">Diagnostics</string>
+    <string name="health_diagnostics_hint">Helps support understand a problem. Copies the app version, transfer counts and recent errors to the clipboard — nothing is uploaded anywhere.</string>
+    <string name="health_diagnostics_copy">Copy diagnostic info</string>
+    <string name="health_diagnostics_copied">Copied to clipboard</string>
 
     <!-- Shared Lokas -->
     <string name="shared_loka">People and access</string>
@@ -919,6 +925,7 @@
     <string name="settings_require_fingerprint_screen_lock">Require fingerprint or screen lock</string>
     <string name="settings_required_before_encrypt">Required before uploads can be encrypted</string>
     <string name="settings_required_encryption_key_wrapped">Required for encryption. Your key is wrapped with this passphrase and stored in your Telegram channel, so you can recover files on a new device. Telegram never sees the passphrase.</string>
+    <string name="settings_passphrase_unrecoverable">There is no reset and no second copy. If you lose this passphrase, your encrypted files cannot be recovered — write it down before you continue.</string>
     <string name="settings_restore_encryption_key">Restore encryption key</string>
     <string name="settings_save_backup">Save backup</string>
     <string name="settings_set">Set</string>
