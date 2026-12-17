@@ -22,11 +22,11 @@ class AdaptiveRatePolicyTest {
     }
 
     @Test
-    fun `grows one step after a clean window`() {
+    fun `grows by a quarter after a clean window`() {
         val p = policy()
         now += 10 * 60 * 1000L + 1
         p.recordSend()
-        assertEquals(22, p.currentPerMinute)
+        assertEquals(25, p.currentPerMinute)
     }
 
     @Test
@@ -34,14 +34,14 @@ class AdaptiveRatePolicyTest {
         val p = policy()
         now += 10 * 60 * 1000L + 1
         p.recordSend()
-        assertEquals(22, p.currentPerMinute)
+        assertEquals(25, p.currentPerMinute)
         p.recordRateLimit()
-        assertEquals(11, p.currentPerMinute)
+        assertEquals(12, p.currentPerMinute)
         p.recordSend()
-        assertEquals(11, p.currentPerMinute)
+        assertEquals(12, p.currentPerMinute)
         now += 10 * 60 * 1000L + 1
         p.recordSend()
-        assertEquals(13, p.currentPerMinute)
+        assertEquals(15, p.currentPerMinute)
     }
 
     @Test
@@ -51,7 +51,7 @@ class AdaptiveRatePolicyTest {
             now += 10 * 60 * 1000L + 1
             p.recordSend()
         }
-        assertEquals(40, p.currentPerMinute)
+        assertEquals(120, p.currentPerMinute)
     }
 
     @Test

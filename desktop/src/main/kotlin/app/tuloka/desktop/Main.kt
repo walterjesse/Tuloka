@@ -121,7 +121,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.java.KoinJavaComponent.getKoin
+import app.tuloka.core.telegram.DesktopTelegramClient
 import app.tuloka.core.telegram.RateProbe
+import app.tuloka.core.telegram.TelegramClient
 import app.tuloka.core.telegram.TelegramConnectionState
 import app.tuloka.domain.repository.TelegramAuthRepository
 import kotlinx.coroutines.flow.first
@@ -130,10 +132,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val SYNC_INTERVAL_MS = 5 * 60_000L
 
 private const val PROBE_READY_TIMEOUT_MS = 120_000L
+private const val PROBE_TOTAL_TIMEOUT_MS = 240_000L
 
 /** Runs the rate probe and formats its report; shared by the CLI path and the signal path. */
 private suspend fun runRateProbeText(): String {
-    val probe = getKoin().get<RateProbe>()
+    // RateProbe is built here on purpose: DesktopTelegramClient is only bound as the
+    // TelegramClient interface, so constructor-injecting the concrete type would fail.
+    val client = runCatching { getKoin().get<TelegramClient>() }.getOrNull()
+    val probe = (client as? DesktopTelegramClient)?.let { RateProbe(it) }
+        ?: return "probe: desktop Telegram client unavailable"
     return runCatching { probe.run() }.fold(
         onSuccess = { report ->
             buildString {
@@ -188,11 +195,21 @@ fun main(args: Array<String>) {
     val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     if ("--rate-test" in args) {
         backgroundScope.launch {
-            val auth = getKoin().get<TelegramAuthRepository>()
-            withTimeoutOrNull(PROBE_READY_TIMEOUT_MS) {
-                auth.connectionState.first { it == TelegramConnectionState.READY }
+            // Step markers let a hang be told apart from a crash when reading the file.
+            try {
+                writeProbeResult("probe: started, waiting for Telegram READY")
+                val auth = getKoin().get<TelegramAuthRepository>()
+                val ready = withTimeoutOrNull(PROBE_READY_TIMEOUT_MS) {
+                    runCatching { auth.connectionState.first { it == TelegramConnectionState.READY } }
+                        .isSuccess
+                } ?: false
+                writeProbeResult("probe: ready=$ready, probing")
+                val text = withTimeoutOrNull(PROBE_TOTAL_TIMEOUT_MS) { runRateProbeText() }
+                writeProbeResult(text ?: "probe: overall timeout after ${PROBE_TOTAL_TIMEOUT_MS}ms")
+            } catch (e: Throwable) {
+                e.printStackTrace()
+                runCatching { writeProbeResult("probe: crashed: ${e::class.simpleName}: ${e.message}") }
             }
-            writeProbeResult(runRateProbeText())
             exitProcess(0)
         }
     }

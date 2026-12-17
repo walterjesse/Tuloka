@@ -75,6 +75,26 @@ as required by section 4(b) of the licence.
   - These UI permission checks are not the security boundary: the encrypted ACL and encrypted file bodies are what protect a shared Loka
   - Manual real-device verification steps are in `docs/shared-loka-validation.md`
 
+## Post-1.2.0 (unreleased)
+
+- Recovery messaging: the Health screen states plainly that Tuloka cannot
+  recover a user's files, and setting a recovery passphrase warns that there
+  is no reset and no second copy
+- Local diagnostics: the Health screen can copy a plain-text diagnostic
+  report (app version, platform, connection state, library and transfer
+  counts, recent errors) to the clipboard; nothing is uploaded and no
+  tokens, keys or file contents are included. Failures feed an in-memory
+  ring that clears on restart
+- Adaptive Telegram pacing: the message pacer starts at the conservative
+  20/min, grows by 25% after every 10 minutes without a rate limit up to
+  120/min, and halves immediately after one, so established accounts upload
+  faster without risking flood waits
+- Desktop rate probe: `Tuloka --rate-test` measures the account's real
+  message ceiling with a short burst into Saved Messages, deletes what it
+  sent and writes the result to a file
+- Kiswahili completed: 587 of 588 strings and all 22 plurals (the one
+  exception is an onboarding content-description slug)
+
 ## Planned, not shipped yet
 
 - Batching many tiny files into a single Telegram album is deliberately not included: every message carries that file's manifest in its caption, and an album can keep only one caption for the group, which would cost the restore path. It needs a manifest-per-bundle design before it can ship safely.
