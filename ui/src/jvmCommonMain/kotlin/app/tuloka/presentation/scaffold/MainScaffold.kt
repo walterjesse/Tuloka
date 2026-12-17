@@ -52,7 +52,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass
 import app.tuloka.core.common.NotificationDestinations
 import app.tuloka.core.files.PendingShare
-import app.tuloka.domain.repository.DropRepository
 import app.tuloka.presentation.components.glass.LocalLiquidGlass
 import app.tuloka.presentation.components.glass.glassSource
 import app.tuloka.presentation.components.glass.rememberGlassBackdrop
@@ -71,7 +70,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import app.tuloka.presentation.DpRect
 import app.tuloka.presentation.navigateTopLevel
 
@@ -85,7 +83,6 @@ internal fun MainScaffold(
     driveMissing: Flow<Unit>
 ) {
     val navController = rememberNavController()
-    val dropRepository = koinInject<DropRepository>()
     val tabSwitch = remember { TabSwitch() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -136,11 +133,6 @@ internal fun MainScaffold(
         when (target) {
             NotificationDestinations.TRANSFERS -> navController.navigate(Route.Transfers)
             NotificationDestinations.FILES -> navController.navigate(Route.Files())
-            NotificationDestinations.DROP -> {
-                val folderId = runCatching { dropRepository.folderId() }.getOrNull()
-                dropRepository.markArrivalsSeen()
-                navController.navigate(Route.Files(folderId = folderId))
-            }
             NotificationDestinations.NOTE -> navController.navigate(
                 Route.NoteEditor(sharedText = pendingShare.text.value)
             )

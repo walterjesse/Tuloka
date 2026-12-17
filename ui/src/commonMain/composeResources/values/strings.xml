@@ -317,31 +317,6 @@
     <string name="home_sync_now">Sync now</string>
     <string name="home_section_favorites">Favorites</string>
     <string name="home_see_all">See all</string>
-    <string name="home_send_to_device_title">Send to device</string>
-    <string name="home_send_to_device_subtitle">Pick files here and open them on your other phone or PC — all signed in to this account.</string>
-    <string name="home_send_to_device_action">Send files</string>
-    <string name="home_send_to_device_open">Open drop</string>
-    <string name="home_send_to_device_sending">Sending files to your devices…</string>
-    <string name="home_send_to_device_added">Files added to Tuloka Drop — ready on your other devices</string>
-    <string name="home_send_to_device_failed">Couldn't send those files. Try again.</string>
-    <string name="files_send_to_drop">Send to Tuloka Drop</string>
-    <string name="files_sending_to_drop">Sending %1$d to Tuloka Drop</string>
-    <string name="files_sent_to_drop">Sent %1$d to Tuloka Drop</string>
-    <string name="home_send_text_action">Send text</string>
-    <string name="home_send_text_title">Send text to your devices</string>
-    <string name="home_send_text_hint">Paste or type a link, code or note</string>
-    <string name="home_send_text_send">Send</string>
-    <string name="home_send_text_cancel">Cancel</string>
-    <string name="home_send_text_sent">Text added to Tuloka Drop</string>
-    <string name="home_send_text_failed">Couldn't send that text. Try again.</string>
-    <string name="home_drop_download_action">Download %1$d</string>
-    <string name="home_drop_download_started">Downloading %1$d file(s) from Tuloka Drop</string>
-    <string name="home_drop_waiting_wifi">Downloads will start when you're back on Wi-Fi</string>
-    <string name="home_drop_nothing_new">Nothing new in Tuloka Drop</string>
-    <plurals name="home_drop_arrivals">
-        <item quantity="one">%1$d new file from your other device</item>
-        <item quantity="other">%1$d new files from your other devices</item>
-    </plurals>
 
     <string name="home_first_backup_title">Your first backup is done</string>
     <string name="home_first_backup_message">%1$s is now safe in your Loka · %2$d files backed up</string>
@@ -783,14 +758,6 @@
     <string name="settings_section_appearance_title">Appearance</string>
     <string name="settings_section_backup_subtitle">Folders, schedule, rules</string>
     <string name="settings_section_backup_title">Backup</string>
-    <string name="settings_section_drop_title">Tuloka Drop</string>
-    <string name="settings_section_drop_subtitle">Send between your devices</string>
-    <string name="settings_drop_notifications">New file notifications</string>
-    <string name="settings_drop_notifications_subtitle">Tell me when another device sends files</string>
-    <string name="settings_drop_auto_download">Download automatically</string>
-    <string name="settings_drop_auto_download_subtitle">Fetch new Drop files in the background</string>
-    <string name="settings_drop_wifi_only">Wi-Fi only</string>
-    <string name="settings_drop_wifi_only_subtitle">Wait for Wi-Fi before downloading</string>
     <string name="settings_section_sync_title">Synced folder</string>
     <string name="settings_section_sync_subtitle">Mirror a folder on this device both ways</string>
     <string name="settings_sync_enabled">Sync this folder both ways</string>
@@ -806,7 +773,7 @@
     <string name="settings_sync_error_remote">Could not open the Loka folder</string>
     <string name="settings_sync_hint">Deletions never propagate, so a wrong click cannot erase a backup.</string>
     <string name="settings_explorer_title">Add “Send with Tuloka” to the right-click menu</string>
-    <string name="settings_explorer_subtitle">Send files to Tuloka Drop straight from Explorer</string>
+    <string name="settings_explorer_subtitle">Send files to a nearby device straight from Explorer's right-click menu</string>
     <string name="settings_section_notifications_subtitle">Backup results and failures</string>
     <string name="settings_section_notifications_title">Notifications</string>
     <string name="settings_section_permissions_subtitle">Storage, notifications, battery</string>

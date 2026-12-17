@@ -92,29 +92,6 @@ class AppNotifications(
     }
 
     @SuppressLint("MissingPermission")
-    fun notifyDropArrivals(count: Int) {
-        if (!hasPermission()) return
-        val title = context.getString(R.string.notification_drop_title)
-        val message = context.resources.getQuantityString(
-            R.plurals.notification_drop_message,
-            count,
-            count
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_DROP)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setContentIntent(screenIntent(DESTINATION_DROP, REQUEST_DROP))
-            .setAutoCancel(true)
-            .build()
-        runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(NOTIFICATION_ID_DROP, notification)
-        }
-    }
-
-    @SuppressLint("MissingPermission")
     fun notifyUpdate(title: String, message: String, version: String) {
         if (!hasPermission()) return
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
@@ -216,13 +193,6 @@ class AppNotifications(
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply { description = context.getString(R.string.notification_channel_failures_desc) }
         )
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_DROP,
-                context.getString(R.string.notification_channel_drop),
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply { description = context.getString(R.string.notification_channel_drop_desc) }
-        )
     }
 
     companion object {
@@ -234,7 +204,6 @@ class AppNotifications(
         const val DESTINATION_NOTE = NotificationDestinations.NOTE
         const val DESTINATION_UPDATE = NotificationDestinations.UPDATE
         const val DESTINATION_BACKUP = NotificationDestinations.BACKUP
-        const val DESTINATION_DROP = NotificationDestinations.DROP
         private const val REQUEST_FAILURE = 1
         private const val REQUEST_BACKUP = 2
         private const val REQUEST_QUEUE = 3
@@ -242,14 +211,12 @@ class AppNotifications(
         private const val REQUEST_SKIP = 5
         private const val REQUEST_BACKUP_STOPPED = 6
         private const val REQUEST_DIGEST = 7
-        private const val REQUEST_DROP = 8
         const val CHANNEL_TRANSFERS = "transfers"
         const val CHANNEL_BACKUP = "backup"
         const val CHANNEL_FAILURES = "failures"
         const val CHANNEL_UPDATES = "updates"
         const val CHANNEL_STREAMING = "streaming"
         const val CHANNEL_REMINDERS = "reminders"
-        const val CHANNEL_DROP = "drop"
         const val NOTIFICATION_ID_TRANSFER_QUEUE = 1001
         const val NOTIFICATION_ID_BACKUP = 1002
         const val NOTIFICATION_ID_FAILURE = 1003
@@ -259,6 +226,5 @@ class AppNotifications(
         const val NOTIFICATION_ID_FREE_UP_SPACE = 1007
         const val NOTIFICATION_ID_BACKUP_STOPPED = 1008
         const val NOTIFICATION_ID_DIGEST = 1009
-        const val NOTIFICATION_ID_DROP = 1010
     }
 }

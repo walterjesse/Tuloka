@@ -81,14 +81,6 @@ object PreferenceKeys {
     val BACKUP_NOTIFICATIONS = booleanPreferencesKey("backup_notifications")
     val FAILURE_NOTIFICATIONS = booleanPreferencesKey("failure_notifications")
 
-    val DROP_NOTIFICATIONS = booleanPreferencesKey("drop_notifications")
-    val DROP_AUTO_DOWNLOAD = booleanPreferencesKey("drop_auto_download")
-    val DROP_WIFI_ONLY = booleanPreferencesKey("drop_wifi_only")
-    val DROP_LAST_SEEN_AT = longPreferencesKey("drop_last_seen_at")
-
-    /** Arrivals already announced, so the background watcher does not repeat itself. */
-    val DROP_NOTIFIED = stringPreferencesKey("drop_notified")
-
     val SYNC_FOLDER_ENABLED = booleanPreferencesKey("sync_folder_enabled")
     val SYNC_FOLDER_PATH = stringPreferencesKey("sync_folder_path")
     val SYNC_FOLDER_REMOTE_ID = stringPreferencesKey("sync_folder_remote_id")

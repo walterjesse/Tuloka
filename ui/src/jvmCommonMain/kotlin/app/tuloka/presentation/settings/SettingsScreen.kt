@@ -108,7 +108,6 @@ private val SECTION_GROUPS = listOf(
     listOf(
         SettingsSectionType.ACCOUNT,
         SettingsSectionType.BACKUP,
-        SettingsSectionType.DROP,
         SettingsSectionType.SYNC_FOLDER,
         SettingsSectionType.STORAGE
     ),

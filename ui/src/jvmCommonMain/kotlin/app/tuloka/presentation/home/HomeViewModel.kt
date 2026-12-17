@@ -23,7 +23,6 @@ import app.tuloka.domain.model.TransferSection
 import app.tuloka.domain.model.UserPreferences
 import app.tuloka.domain.repository.BackupRepository
 import app.tuloka.domain.repository.ChannelRepository
-import app.tuloka.domain.repository.DropRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.SettingsRepository
 import app.tuloka.domain.repository.SyncRepository
@@ -34,14 +33,6 @@ import app.tuloka.presentation.common.toUiText
 import app.tuloka.resources.Res
 import app.tuloka.resources.home_backing_up_new_files
 import app.tuloka.resources.home_nothing_new_to_back_up
-import app.tuloka.resources.home_send_to_device_added
-import app.tuloka.resources.home_send_to_device_failed
-import app.tuloka.resources.home_send_to_device_sending
-import app.tuloka.resources.home_send_text_failed
-import app.tuloka.resources.home_send_text_sent
-import app.tuloka.resources.home_drop_download_started
-import app.tuloka.resources.home_drop_nothing_new
-import app.tuloka.resources.home_drop_waiting_wifi
 import app.tuloka.resources.home_queued_files
 import app.tuloka.resources.home_switched_drive
 import java.util.concurrent.atomic.AtomicBoolean
@@ -82,17 +73,14 @@ class HomeViewModel(
     private val channelRepository: ChannelRepository,
     private val powerMonitor: PowerMonitor,
     private val folderDao: FolderDao,
-    private val publishScheduler: PublishScheduler,
-    private val dropRepository: DropRepository
+    private val publishScheduler: PublishScheduler
 ) : ViewModel() {
 
     private val missingPermissions = MutableStateFlow(permissionChecker.missingCritical())
     private val _scanning = MutableStateFlow(false)
     private val _messages = MutableSharedFlow<UiText>(extraBufferCapacity = 4)
-    private val _dropSending = MutableStateFlow(false)
 
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
-    val dropSending: StateFlow<Boolean> = _dropSending.asStateFlow()
     val messages: SharedFlow<UiText> = _messages.asSharedFlow()
 
     private val activeDrive: Flow<DriveChannel?> = activeChannel.observe()
@@ -335,79 +323,6 @@ class HomeViewModel(
         viewModelScope.launch {
             settingsRepository.update { it.copy(firstBackupCelebrated = true) }
         }
-    }
-
-    /** The shared folder that carries hand-picked files between a person's signed-in devices. */
-    val dropFolderId: StateFlow<String?> = dropRepository.observeFolder()
-        .map { folder -> folder?.id }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** Files other devices dropped that have not been downloaded here yet. */
-    val dropArrivals: StateFlow<List<DriveFile>> = dropRepository.observeArrivals()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    /**
-     * Imports hand-picked files into the Tuloka Drop folder and queues them for upload, so every
-     * other device signed in to the same Telegram account can open and download them.
-     */
-    fun sendToDevices(references: List<String>) {
-        if (references.isEmpty() || _dropSending.value) return
-        viewModelScope.launch {
-            _dropSending.value = true
-            try {
-                _messages.tryEmit(UiText.Resource(Res.string.home_send_to_device_sending))
-                val report = dropRepository.send(references)
-                when {
-                    report.total > 0 -> _messages.tryEmit(
-                        UiText.Resource(Res.string.home_send_to_device_added)
-                    )
-
-                    report.isFailure -> _messages.tryEmit(
-                        UiText.Resource(Res.string.home_send_to_device_failed)
-                    )
-                }
-            } finally {
-                _dropSending.value = false
-            }
-        }
-    }
-
-    /** Shares a link, code or short note with the person's other devices through the Drop. */
-    fun sendText(text: String) {
-        if (text.isBlank()) return
-        viewModelScope.launch {
-            val result = dropRepository.sendText(text)
-            _messages.tryEmit(
-                if (result is AppResult.Success) {
-                    UiText.Resource(Res.string.home_send_text_sent)
-                } else {
-                    UiText.Resource(Res.string.home_send_text_failed)
-                }
-            )
-        }
-    }
-
-    /** Pulls every waiting Drop file onto this device, honouring the Wi-Fi-only preference. */
-    fun downloadDropArrivals() {
-        viewModelScope.launch {
-            val report = dropRepository.downloadArrivals()
-            when {
-                report.queued > 0 -> _messages.tryEmit(
-                    UiText.Resource(Res.string.home_drop_download_started, report.queued)
-                )
-
-                report.waitingForWifi -> _messages.tryEmit(
-                    UiText.Resource(Res.string.home_drop_waiting_wifi)
-                )
-
-                else -> _messages.tryEmit(UiText.Resource(Res.string.home_drop_nothing_new))
-            }
-        }
-    }
-
-    /** Opening the Drop counts as reading it, so the Home badge clears. */
-    fun markDropSeen() {
-        viewModelScope.launch { dropRepository.markArrivalsSeen() }
     }
 
     fun lockNow() = appLockManager.lockNow()

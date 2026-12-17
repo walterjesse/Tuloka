@@ -24,11 +24,10 @@ and never sends your files anywhere else.
 - **Browse and search** your files, favorites, hidden and archived items,
   with a trash that expires on your schedule
 - **Streaming playback** and inline previews for images, text, ZIP and PDF
-- **Send to device** — pick files, drag them onto the window, use the Android share sheet or send from Files on one device, and open them on every other phone or PC signed in to the same account through the shared *Tuloka Drop* folder
-- **Drop inbox** — background arrival notifications, optional auto-download (Wi-Fi only by default), one-tap *Download all*, and text/link sending through the Drop
-- **Tray and drag-and-drop on desktop** — drag files onto Tuloka, send from the tray, or send the clipboard without opening the window
+- **Nearby transfer** — send files straight to another Tuloka device on the same Wi-Fi: the receiver shows a 6-digit PIN, the sender enters it, and the receiver picks where the files land every time. Transfers are encrypted with the PIN, verified per file, and never touch a server. Works phone to phone, phone to PC and PC to PC, with automatic discovery and manual address entry when discovery is blocked
+- **Tray and drag-and-drop on desktop** — drag files onto Tuloka or pick **Send files to a nearby device** in the tray to open Nearby transfer with those files already chosen
 - **Synced folder** — pick a folder such as `Documents` and it mirrors both ways with a folder of the same name in your Loka: files added on the PC upload, files added on the phone download, and a file that changed on both sides keeps both copies
-- **Send with Tuloka** — an Explorer right-click entry (per-user, no admin) that drops a file or folder into Tuloka Drop without opening the app
+- **Send with Tuloka** — an Explorer right-click entry (per-user, no admin) that opens Nearby transfer with the selected files without needing a running window
 - **Multiple Lokas**, transfers with pause/resume, duplicate detection
 - **Android and desktop** (Windows, Linux, macOS) from one codebase
 

@@ -192,13 +192,6 @@ class SettingsRepositoryImpl(
                 ?: defaults.backupNotifications,
             failureNotifications = this[PreferenceKeys.FAILURE_NOTIFICATIONS]
                 ?: defaults.failureNotifications,
-            dropNotifications = this[PreferenceKeys.DROP_NOTIFICATIONS]
-                ?: defaults.dropNotifications,
-            dropAutoDownload = this[PreferenceKeys.DROP_AUTO_DOWNLOAD]
-                ?: defaults.dropAutoDownload,
-            dropWifiOnly = this[PreferenceKeys.DROP_WIFI_ONLY] ?: defaults.dropWifiOnly,
-            dropLastSeenAt = this[PreferenceKeys.DROP_LAST_SEEN_AT] ?: defaults.dropLastSeenAt,
-            dropNotified = this[PreferenceKeys.DROP_NOTIFIED] ?: defaults.dropNotified,
             syncFolderEnabled = this[PreferenceKeys.SYNC_FOLDER_ENABLED]
                 ?: defaults.syncFolderEnabled,
             syncFolderPath = this[PreferenceKeys.SYNC_FOLDER_PATH] ?: defaults.syncFolderPath,
@@ -290,11 +283,6 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.PREFERRED_SUBTITLE_LANGUAGE] = prefs.preferredSubtitleLanguage
         this[PreferenceKeys.BACKUP_NOTIFICATIONS] = prefs.backupNotifications
         this[PreferenceKeys.FAILURE_NOTIFICATIONS] = prefs.failureNotifications
-        this[PreferenceKeys.DROP_NOTIFICATIONS] = prefs.dropNotifications
-        this[PreferenceKeys.DROP_AUTO_DOWNLOAD] = prefs.dropAutoDownload
-        this[PreferenceKeys.DROP_WIFI_ONLY] = prefs.dropWifiOnly
-        this[PreferenceKeys.DROP_LAST_SEEN_AT] = prefs.dropLastSeenAt
-        this[PreferenceKeys.DROP_NOTIFIED] = prefs.dropNotified
         this[PreferenceKeys.SYNC_FOLDER_ENABLED] = prefs.syncFolderEnabled
         this[PreferenceKeys.SYNC_FOLDER_PATH] = prefs.syncFolderPath
         this[PreferenceKeys.SYNC_FOLDER_REMOTE_ID] = prefs.syncFolderRemoteId

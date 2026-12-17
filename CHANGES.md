@@ -106,8 +106,16 @@ as required by section 4(b) of the licence.
   schema cannot migrate the installed app's database; the TULOKA_DATA_DIR
   environment variable overrides the root explicitly
 
-## Post-1.3.0 (unreleased)
+## 1.4.0
 
+- **Nearby transfer** replaces Tuloka Drop: send files directly to another Tuloka device on the same Wi-Fi, on Android and desktop
+  - The receiver turns on receiving and shows a 6-digit PIN; the sender picks the device (found automatically by UDP broadcast, or by typing its address) and enters the PIN
+  - Each transfer derives a fresh key from the PIN and a random salt; everything after the hello is sealed with AES-256-GCM, and every file is checked against its SHA-256 before it is kept
+  - The receiver chooses the destination folder for every incoming batch and can decline it; file names are sanitised so a sender cannot write outside the chosen folder
+  - Home card with Send files and Receive files; the desktop tray, window drag-and-drop and the Explorer "Send with Tuloka" entry open the send dialog with those files already chosen
+  - Android 17+ asks for local-network access the first time nearby transfer is used
+  - Files only, no server or relay: both devices must be on the same network while the transfer runs
+- **Tuloka Drop removed**: the Drop folder engine, Home card, Files action, Android share target and inbox worker, Settings section, desktop clipboard sender and arrival notifications are gone. Files already in a "Tuloka Drop" folder in Telegram remain as an ordinary folder
 - Synced folder on Android: the two-way folder mirror is no longer desktop
   only. Android chooses the folder with the system picker and keeps it
   current with a background worker, using the all-files access the app
@@ -119,8 +127,6 @@ as required by section 4(b) of the licence.
 
 ## Planned, not shipped yet
 
-- Local network transfer between devices on the same Wi-Fi, with PIN
-  pairing and files only, is planned for 1.4.0
 - Batching many tiny files into a single Telegram album is deliberately not included: every message carries that file's manifest in its caption, and an album can keep only one caption for the group, which would cost the restore path. It needs a manifest-per-bundle design before it can ship safely.
 
 ## Unchanged upstream behaviour

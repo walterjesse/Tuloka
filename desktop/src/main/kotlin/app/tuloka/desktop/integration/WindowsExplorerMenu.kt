@@ -4,7 +4,7 @@ import app.tuloka.presentation.platform.ExplorerMenu
 import java.io.File
 
 /**
- * Writes the per-user Explorer context menu entries that hand a file to Tuloka Drop. Nothing here
+ * Writes the per-user Explorer context menu entries that open Tuloka's nearby transfer with a file. Nothing here
  * needs elevation: everything lives under HKCU.
  */
 class WindowsExplorerMenu : ExplorerMenu {

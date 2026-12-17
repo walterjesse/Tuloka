@@ -6,7 +6,6 @@ import app.tuloka.data.remote.telegram.ManifestCodec
 import app.tuloka.domain.repository.BackupRepository
 import app.tuloka.domain.repository.CacheRepository
 import app.tuloka.domain.repository.ChannelRepository
-import app.tuloka.domain.repository.DropRepository
 import app.tuloka.domain.repository.ExclusionRepository
 import app.tuloka.domain.repository.FileRepository
 import app.tuloka.domain.repository.KeyBackupRepository
@@ -41,7 +40,6 @@ val repositoryModule = module {
     singleOf(::LokaStateSynchronizer) bind LokaStateSync::class
     singleOf(::SettingsRepositoryImpl) bind SettingsRepository::class
     singleOf(::FileRepositoryImpl) bind FileRepository::class
-    singleOf(::DropRepositoryImpl) bind DropRepository::class
     singleOf(::SyncFolderRepositoryImpl) bind SyncFolderRepository::class
     singleOf(::TrashRepositoryImpl) bind TrashRepository::class
     singleOf(::TransferRepositoryImpl) bind TransferRepository::class

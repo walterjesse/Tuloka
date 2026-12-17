@@ -26,10 +26,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.FolderOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,10 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -89,14 +85,12 @@ import app.tuloka.presentation.home.components.BackupCard
 import app.tuloka.presentation.home.components.FirstBackupCard
 import app.tuloka.presentation.home.components.CollectionLinks
 import app.tuloka.presentation.home.components.PendingSyncCard
-import app.tuloka.presentation.home.components.SendToDeviceCard
 import app.tuloka.presentation.home.components.SectionHeader
 import app.tuloka.presentation.home.components.StorageCard
 import app.tuloka.presentation.lan.LanLaunchRequests
 import app.tuloka.presentation.lan.LanTab
 import app.tuloka.presentation.lan.LanTransferCard
 import app.tuloka.presentation.navigation.LocalBottomBarInset
-import app.tuloka.presentation.platform.LocalMultiFilePicker
 import app.tuloka.presentation.platform.LocalPermissionRequester
 import app.tuloka.presentation.platform.LocalPlatformCapabilities
 import app.tuloka.presentation.preview.PreviewSequence
@@ -114,11 +108,6 @@ import app.tuloka.resources.home_section_favorites
 import app.tuloka.resources.home_section_recent
 import app.tuloka.resources.home_section_storage
 import app.tuloka.resources.home_see_all
-import app.tuloka.resources.home_send_to_device_action
-import app.tuloka.resources.home_send_text_cancel
-import app.tuloka.resources.home_send_text_hint
-import app.tuloka.resources.home_send_text_send
-import app.tuloka.resources.home_send_text_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -149,17 +138,7 @@ fun HomeScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val permissionRequester = LocalPermissionRequester.current
     val capabilities = LocalPlatformCapabilities.current
-    val uploadPicker = LocalMultiFilePicker.current
-    val dropFolderId by viewModel.dropFolderId.collectAsStateWithLifecycle()
-    val dropArrivals by viewModel.dropArrivals.collectAsStateWithLifecycle()
-    val dropSending by viewModel.dropSending.collectAsStateWithLifecycle()
-    var showSendText by remember { mutableStateOf(false) }
     val lanLaunchRequests = koinInject<LanLaunchRequests>()
-    val onSendToDevices: () -> Unit = {
-        uploadPicker.pick { references ->
-            if (references.isNotEmpty()) viewModel.sendToDevices(references)
-        }
-    }
 
     val lockedFiles by viewModel.lockedFilesPrompt.collectAsStateWithLifecycle()
     if (lockedFiles > 0) {
@@ -170,16 +149,6 @@ fun HomeScreen(
                 onOpenSecuritySettings()
             },
             onDismiss = viewModel::dismissLockedFilesPrompt
-        )
-    }
-
-    if (showSendText) {
-        SendTextDialog(
-            onDismiss = { showSendText = false },
-            onSend = { text ->
-                showSendText = false
-                viewModel.sendText(text)
-            }
         )
     }
 
@@ -239,22 +208,6 @@ fun HomeScreen(
                     lastConnectionStatus = status ?: lastConnectionStatus
                 },
                 actions = {
-                    if (state.activeChannel != null) {
-                        GlassToolbarItem {
-                            IconTooltip(
-                                label = stringResource(Res.string.home_send_to_device_action)
-                            ) {
-                                IconButton(onClick = onSendToDevices) {
-                                    Icon(
-                                        Icons.Filled.Devices,
-                                        contentDescription = stringResource(
-                                            Res.string.home_send_to_device_action
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
                     if (state.appLockEnabled) {
                         GlassToolbarItem {
                             IconTooltip(label = stringResource(Res.string.home_lock_app)) {
@@ -377,24 +330,6 @@ fun HomeScreen(
                             onSend = { lanLaunchRequests.open(LanTab.SEND) },
                             onReceive = { lanLaunchRequests.open(LanTab.RECEIVE) }
                         )
-                    }
-                }
-                if (state.activeChannel != null) {
-                    item(key = "device-drop") {
-                        Column(Modifier.animateItem()) {
-                            SendToDeviceCard(
-                                hasFolder = dropFolderId != null,
-                                arrivalCount = dropArrivals.size,
-                                sending = dropSending,
-                                onSend = onSendToDevices,
-                                onSendText = { showSendText = true },
-                                onDownload = viewModel::downloadDropArrivals,
-                                onOpenFolder = {
-                                    viewModel.markDropSeen()
-                                    dropFolderId?.let(onOpenFolder)
-                                }
-                            )
-                        }
                     }
                 }
                 if (state.favoriteFolders.isNotEmpty()) {
@@ -546,38 +481,3 @@ fun HomeScreen(
 
 private val AVATAR_SIZE = 32.dp
 private val MAX_CONTENT_WIDTH = 840.dp
-
-@Composable
-private fun SendTextDialog(
-    onDismiss: () -> Unit,
-    onSend: (String) -> Unit
-) {
-    var text by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.home_send_text_title)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(Res.string.home_send_text_hint)) },
-                minLines = 3,
-                maxLines = 8
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSend(text) },
-                enabled = text.isNotBlank()
-            ) {
-                Text(stringResource(Res.string.home_send_text_send))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.home_send_text_cancel))
-            }
-        }
-    )
-}

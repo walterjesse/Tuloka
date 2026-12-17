@@ -20,7 +20,6 @@ import app.tuloka.domain.model.FileQuerySpec
 import app.tuloka.domain.model.FileSortField
 import app.tuloka.domain.model.SortDirection
 import app.tuloka.domain.model.UserPreferences
-import app.tuloka.domain.repository.DropRepository
 import app.tuloka.data.repository.ActiveChannel
 import app.tuloka.domain.model.LokaAccess
 import app.tuloka.domain.model.LokaPermission
@@ -64,8 +63,6 @@ import app.tuloka.resources.files_queued_partial
 import app.tuloka.resources.files_removed_local_copies
 import app.tuloka.resources.files_root_name
 import app.tuloka.resources.files_share_needs_local
-import app.tuloka.resources.files_sending_to_drop
-import app.tuloka.resources.files_sent_to_drop
 import app.tuloka.resources.files_sync_result
 import app.tuloka.resources.message_folder_deleted
 import app.tuloka.resources.message_folder_merged
@@ -116,7 +113,6 @@ class FilesViewModel(
     private val clipboard: FileClipboard,
     private val notices: UserNotices,
     private val mergedFolders: MergedFolders,
-    private val dropRepository: DropRepository,
     private val sharedLoka: SharedLokaRepository,
     private val activeChannel: ActiveChannel
 ) : ViewModel() {
@@ -944,29 +940,6 @@ class FilesViewModel(
             _editRequests.tryEmit(
                 EditNoteRequest(fileId = file.id, title = file.name.substringBeforeLast('.'))
             )
-        }
-    }
-
-    /** Hands the selected files to Tuloka Drop so they open on the person's other devices. */
-    fun sendSelectedToDrop() {
-        val ids = selection.value.toList()
-        if (ids.isEmpty()) return
-        viewModelScope.launch {
-            _working.value = UiText.Resource(Res.string.files_sending_to_drop, ids.size)
-            try {
-                when (val result = dropRepository.addExisting(ids)) {
-                    is AppResult.Success -> {
-                        clearSelection()
-                        _messages.tryEmit(
-                            UiText.Resource(Res.string.files_sent_to_drop, result.value)
-                        )
-                    }
-
-                    is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
-                }
-            } finally {
-                _working.value = null
-            }
         }
     }
 

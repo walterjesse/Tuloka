@@ -46,7 +46,6 @@ import app.tuloka.presentation.settings.sections.AccountSection
 import app.tuloka.presentation.settings.sections.AdvancedSection
 import app.tuloka.presentation.settings.sections.AppearanceSection
 import app.tuloka.presentation.settings.sections.BackupSection
-import app.tuloka.presentation.settings.sections.DropSection
 import app.tuloka.presentation.settings.sections.SyncedFolderSection
 import app.tuloka.presentation.settings.sections.NotificationsSection
 import app.tuloka.presentation.settings.sections.PlaybackSection
@@ -177,7 +176,6 @@ fun SettingsSectionScreen(
                     SettingsSectionType.APPEARANCE -> AppearanceSection(state, viewModel)
                     SettingsSectionType.PLAYBACK -> PlaybackSection(state, viewModel)
                     SettingsSectionType.NOTIFICATIONS -> NotificationsSection(state, viewModel)
-                    SettingsSectionType.DROP -> DropSection(state, viewModel)
                     SettingsSectionType.SYNC_FOLDER -> SyncedFolderSection(state, viewModel)
                     SettingsSectionType.ADVANCED -> AdvancedSection(
                         state = state,

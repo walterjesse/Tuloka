@@ -66,14 +66,6 @@ data class UserPreferences(
     val backupNotifications: Boolean = true,
     val failureNotifications: Boolean = true,
 
-    val dropNotifications: Boolean = true,
-    val dropAutoDownload: Boolean = true,
-    val dropWifiOnly: Boolean = true,
-    val dropLastSeenAt: Long = 0L,
-
-    /** Signature of the arrivals already announced by the background watcher. */
-    val dropNotified: String = "",
-
     /** Desktop folder mirrored both ways with the active Loka. */
     val syncFolderEnabled: Boolean = false,
     val syncFolderPath: String = "",
