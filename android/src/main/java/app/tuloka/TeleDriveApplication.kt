@@ -14,6 +14,7 @@ import app.tuloka.core.telegram.TelegramClient
 import app.tuloka.core.publish.PublishScheduler
 import app.tuloka.core.transfer.MaintenanceScheduler
 import app.tuloka.core.transfer.MediaStoreWatcher
+import app.tuloka.core.transfer.SyncFolderWorker
 import app.tuloka.di.appModules
 import app.tuloka.data.repository.FolderOwnershipRepair
 import app.tuloka.domain.repository.FileRepository
@@ -72,6 +73,7 @@ class TulokaApplication : Application(), SingletonImageLoader.Factory {
         }
         appNotifications.createChannels()
         DropInboxWorker.schedule(this)
+        SyncFolderWorker.schedule(this)
         mediaStoreWatcher.start()
         proxyFailover.start(applicationScope)
         ForegroundReconnector(

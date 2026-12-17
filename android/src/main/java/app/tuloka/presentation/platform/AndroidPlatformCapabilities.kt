@@ -34,7 +34,7 @@ class AndroidPlatformCapabilities(context: Context) : PlatformCapabilities {
 
     override val supportsPullToRefresh: Boolean = !usesRemoteControl
 
-    override val supportsSyncedFolder: Boolean = false
+    override val supportsSyncedFolder: Boolean = true
 
     override val supportsSharedLoka: Boolean = true
 }

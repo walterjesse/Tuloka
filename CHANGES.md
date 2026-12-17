@@ -106,8 +106,21 @@ as required by section 4(b) of the licence.
   schema cannot migrate the installed app's database; the TULOKA_DATA_DIR
   environment variable overrides the root explicitly
 
+## Post-1.3.0 (unreleased)
+
+- Synced folder on Android: the two-way folder mirror is no longer desktop
+  only. Android chooses the folder with the system picker and keeps it
+  current with a background worker, using the all-files access the app
+  already asks for. WorkManager will not run more often than every 15
+  minutes, so Android mirrors less often than the desktop's 5-minute loop
+- About: removed the project section. Its donation link pointed at the
+  upstream author's Buymeacoffee page and its Telegram link at the upstream
+  author's channel, neither of which is Tuloka's
+
 ## Planned, not shipped yet
 
+- Local network transfer between devices on the same Wi-Fi, with PIN
+  pairing and files only, is planned for 1.4.0
 - Batching many tiny files into a single Telegram album is deliberately not included: every message carries that file's manifest in its caption, and an album can keep only one caption for the group, which would cost the restore path. It needs a manifest-per-bundle design before it can ship safely.
 
 ## Unchanged upstream behaviour
