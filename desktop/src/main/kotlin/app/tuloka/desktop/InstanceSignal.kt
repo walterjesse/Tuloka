@@ -12,6 +12,7 @@ class InstanceSignal(directory: File) {
 
     private val request = File(directory, REQUEST_FILE)
     private val sendRequest = File(directory, SEND_FILE)
+    private val rateTestRequest = File(directory, RATE_TEST_FILE)
 
     fun requestShow(): Boolean {
         runCatching { request.writeText(System.currentTimeMillis().toString()) }
@@ -29,6 +30,16 @@ class InstanceSignal(directory: File) {
      * Hands file paths to the running instance, used by the Explorer menu. Returns false when no
      * other instance picked the request up.
      */
+    /**
+     * Asks the running instance to run the Telegram rate probe. Fire and forget: the probe
+     * takes minutes, so there is nothing to wait for; the result is written to a file.
+     */
+    fun requestRateTest(): Boolean {
+        runCatching { rateTestRequest.writeText(System.currentTimeMillis().toString()) }
+            .onFailure { return false }
+        return true
+    }
+
     fun requestSend(paths: List<String>): Boolean {
         if (paths.isEmpty()) return false
         runCatching { sendRequest.writeText(paths.joinToString("\n")) }
@@ -55,6 +66,14 @@ class InstanceSignal(directory: File) {
         }
     }.flowOn(Dispatchers.IO)
 
+    fun rateTestRequests(): Flow<Unit> = flow {
+        rateTestRequest.delete()
+        while (true) {
+            if (rateTestRequest.exists() && rateTestRequest.delete()) emit(Unit)
+            delay(POLL_MS.milliseconds)
+        }
+    }.flowOn(Dispatchers.IO)
+
     fun showRequests(): Flow<Unit> = flow {
         request.delete()
         while (true) {
@@ -66,6 +85,7 @@ class InstanceSignal(directory: File) {
     private companion object {
         const val REQUEST_FILE = "show.request"
         const val SEND_FILE = "send.request"
+        const val RATE_TEST_FILE = "ratetest.request"
         const val POLL_MS = 500L
         const val ANSWER_TIMEOUT_MS = 3_000L
     }

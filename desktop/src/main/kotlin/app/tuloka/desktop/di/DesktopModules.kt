@@ -35,6 +35,7 @@ import app.tuloka.core.publish.PublishOutboxDrainer
 import app.tuloka.core.publish.PublishScheduler
 import app.tuloka.core.security.AppLockManager
 import app.tuloka.core.telegram.DesktopTelegramClient
+import app.tuloka.core.telegram.RateProbe
 import app.tuloka.core.telegram.TdlibDatabaseKeyProvider
 import app.tuloka.core.telegram.TelegramClient
 import app.tuloka.core.telegram.TelegramPacer
@@ -150,6 +151,7 @@ val desktopModule = module {
     singleOf(::PassphraseKdf)
     singleOf(::KeyBackupCodec)
     singleOf(::TelegramPacer)
+    singleOf(::RateProbe)
     singleOf(::ProxyProbe)
     singleOf(::AppLockManager)
     single { UpdateChecker(BuildInfo.VERSION) }

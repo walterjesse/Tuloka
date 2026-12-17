@@ -121,8 +121,38 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.java.KoinJavaComponent.getKoin
+import app.tuloka.core.telegram.RateProbe
+import app.tuloka.core.telegram.TelegramConnectionState
+import app.tuloka.domain.repository.TelegramAuthRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val SYNC_INTERVAL_MS = 5 * 60_000L
+
+private const val PROBE_READY_TIMEOUT_MS = 120_000L
+
+/** Runs the rate probe and formats its report; shared by the CLI path and the signal path. */
+private suspend fun runRateProbeText(): String {
+    val probe = getKoin().get<RateProbe>()
+    return runCatching { probe.run() }.fold(
+        onSuccess = { report ->
+            buildString {
+                appendLine("Tuloka rate probe")
+                appendLine("sent: ${report.sent} in ${report.elapsedMillis} ms")
+                appendLine("observed: " + (report.perMinute?.let { String.format("%.0f", it) } ?: "?") + " messages/min")
+                appendLine("flood wait: " + (report.floodSeconds?.let { "${it}s" } ?: "none"))
+                appendLine("error: ${report.error ?: "none"}")
+            }
+        },
+        onFailure = { "Tuloka rate probe failed: ${it.message}" }
+    )
+}
+
+private fun writeProbeResult(text: String) {
+    runCatching {
+        java.io.File(getKoin().get<AppStoragePaths>().filesDir, "rate-probe-result.txt").writeText(text)
+    }
+}
 
 /** Files passed by the Windows Explorer "Send with Tuloka" entry. */
 private fun sendTargets(args: Array<String>): List<String> {
@@ -139,6 +169,7 @@ fun main(args: Array<String>) {
     val instanceSignal = InstanceSignal(storagePaths.filesDir)
     val sendTargets = sendTargets(args)
     if (!SingleInstanceLock(storagePaths.filesDir).acquire()) {
+        if ("--rate-test" in args) instanceSignal.requestRateTest()
         val forwarded = sendTargets.isNotEmpty() && instanceSignal.requestSend(sendTargets)
         if (!forwarded && !instanceSignal.requestShow()) {
             JOptionPane.showMessageDialog(
@@ -155,6 +186,16 @@ fun main(args: Array<String>) {
         settingsRepository.preferences.first().let { it.onboardingComplete && it.autoBackupEnabled }
     }
     val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    if ("--rate-test" in args) {
+        backgroundScope.launch {
+            val auth = getKoin().get<TelegramAuthRepository>()
+            withTimeoutOrNull(PROBE_READY_TIMEOUT_MS) {
+                auth.connectionState.first { it == TelegramConnectionState.READY }
+            }
+            writeProbeResult(runRateProbeText())
+            exitProcess(0)
+        }
+    }
     getKoin().get<DebugLogController>().start(
         backgroundScope,
         alwaysVerbose = System.getenv("TULOKA_DEBUG") == "1"
@@ -278,6 +319,17 @@ fun main(args: Array<String>) {
                 }
             }
             instanceSignal.showRequests().collect { showWindow() }
+        }
+        LaunchedEffect(Unit) {
+            instanceSignal.rateTestRequests().collect {
+                runCatching {
+                    val text = runRateProbeText()
+                    writeProbeResult(text)
+                    trayState.sendNotification(
+                        Notification("Tuloka rate probe", text.lineSequence().first())
+                    )
+                }
+            }
         }
         LaunchedEffect(Unit) {
             instanceSignal.sendRequests().collect { paths ->

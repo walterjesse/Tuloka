@@ -12,6 +12,12 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 class TelegramPacer {
 
+    private val policy = AdaptiveRatePolicy()
+
+    /** Current learned rate; [AdaptiveRatePolicy.BASE_PER_MINUTE] is only the starting floor. */
+    val currentRatePerMinute: Int
+        get() = policy.currentPerMinute
+
     private val mutex = Mutex()
     private var tokens = BURST.toDouble()
     private var lastRefillAt = System.currentTimeMillis()
@@ -27,9 +33,12 @@ class TelegramPacer {
     suspend fun <T> paced(block: suspend () -> T): T {
         awaitClearance()
         return try {
-            block()
+            val result = block()
+            policy.recordSend()
+            result
         } catch (e: TelegramException) {
             if (e.isRateLimit) {
+                policy.recordRateLimit()
                 recordFloodWait(e.retryAfterSeconds ?: FALLBACK_SECONDS)
             }
             throw e
@@ -53,12 +62,13 @@ class TelegramPacer {
         val now = System.currentTimeMillis()
         val elapsed = (now - lastRefillAt).coerceAtLeast(0)
         lastRefillAt = now
-        tokens = (tokens + elapsed * TOKENS_PER_MS).coerceAtMost(BURST.toDouble())
+        val tokensPerMs = policy.currentPerMinute / 60_000.0
+        tokens = (tokens + elapsed * tokensPerMs).coerceAtMost(BURST.toDouble())
         if (tokens >= 1.0) {
             tokens -= 1.0
             return 0
         }
-        return ((1.0 - tokens) / TOKENS_PER_MS).toLong().coerceAtLeast(MIN_WAIT_MS)
+        return ((1.0 - tokens) / tokensPerMs).toLong().coerceAtLeast(MIN_WAIT_MS)
     }
 
     private fun recordFloodWait(seconds: Int) {
@@ -72,12 +82,14 @@ class TelegramPacer {
     companion object {
         private const val TAG = "TelegramPacer"
 
-        /** Messages Telegram accepts per minute for the whole account. */
+        /**
+         * Conservative starting and reference rate for the whole account. The live rate is
+         * learned by [AdaptiveRatePolicy]; [MESSAGES_PER_MINUTE] stays the worst-case floor
+         * that queue estimates use.
+         */
         const val MESSAGES_PER_MINUTE = 20
 
-        private const val PER_MINUTE = MESSAGES_PER_MINUTE
         private const val BURST = 5
-        private const val TOKENS_PER_MS = PER_MINUTE / 60_000.0
         private const val MIN_WAIT_MS = 50L
         private const val FALLBACK_SECONDS = 5
     }

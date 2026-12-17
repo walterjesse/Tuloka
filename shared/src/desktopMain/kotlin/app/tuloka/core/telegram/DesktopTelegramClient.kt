@@ -225,6 +225,16 @@ class DesktopTelegramClient(
         }
     }
 
+    /** Unpaced send, used only by the diagnostics [RateProbe]. */
+    suspend fun sendUnpaced(chatId: Long, content: TdApi.InputMessageContent): TdApi.Message =
+        send(TdApi.SendMessage(chatId, null, null, null, null, content))
+
+    /** Unpaced delete, used only by the diagnostics [RateProbe] cleanup. */
+    suspend fun deleteUnpaced(chatId: Long, messageIds: List<Long>) {
+        if (messageIds.isEmpty()) return
+        send(TdApi.DeleteMessages(chatId, messageIds.toLongArray(), true))
+    }
+
     private suspend fun sendTdlibParameters() {
         val creds = credentials ?: return
         var activeClient = client
