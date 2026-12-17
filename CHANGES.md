@@ -75,7 +75,7 @@ as required by section 4(b) of the licence.
   - These UI permission checks are not the security boundary: the encrypted ACL and encrypted file bodies are what protect a shared Loka
   - Manual real-device verification steps are in `docs/shared-loka-validation.md`
 
-## Post-1.2.0 (unreleased)
+## 1.3.0
 
 - Recovery messaging: the Health screen states plainly that Tuloka cannot
   recover a user's files, and setting a recovery passphrase warns that there
@@ -94,6 +94,17 @@ as required by section 4(b) of the licence.
   sent and writes the result to a file
 - Kiswahili completed: 587 of 588 strings and all 22 plurals (the one
   exception is an onboarding content-description slug)
+- Newer-data guard: when the database on disk belongs to a newer version of
+  Tuloka than the one launched, startup shows a clear message and exits
+  without touching the data instead of failing inside a worker with an
+  opaque Room migration error. The expected schema version comes from one
+  constant (TULOKA_DATABASE_VERSION) used by both the Room annotation and
+  the check
+- Desktop data directory isolation: development runs (gradlew run or an
+  unpacked build/compose/binaries output) use `Tuloka-dev` instead of the
+  installed app's `Tuloka` directory, so a development build with a newer
+  schema cannot migrate the installed app's database; the TULOKA_DATA_DIR
+  environment variable overrides the root explicitly
 
 ## Planned, not shipped yet
 

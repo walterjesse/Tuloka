@@ -2,6 +2,7 @@
     <!-- App-wide -->
     <string name="app_name">Tuloka</string>
     <string name="app_already_running">Tuloka is already running.</string>
+    <string name="database_newer_version">Tuloka's data was created by a newer version of Tuloka (database version %1$d; this version supports %2$d). Install the newer version to open it. Nothing was changed.</string>
 
     <!-- Navigation -->
     <string name="nav_files">Files</string>

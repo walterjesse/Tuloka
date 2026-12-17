@@ -57,7 +57,7 @@ import app.tuloka.data.local.entity.TransferEntity
         LokaFolderAccessEntity::class,
         LokaAclMetaEntity::class
     ],
-    version = 32,
+    version = TULOKA_DATABASE_VERSION,
     exportSchema = true
 )
 @ConstructedBy(TulokaDatabaseConstructor::class)

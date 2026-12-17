@@ -40,11 +40,14 @@ import app.tuloka.core.media.thumbnailCacheKey
 import app.tuloka.core.publish.PublishScheduler
 import app.tuloka.core.transfer.MaintenanceScheduler
 import app.tuloka.core.update.UpdateNotices
+import app.tuloka.data.local.database.DatabaseFileVersion
+import app.tuloka.data.local.database.TULOKA_DATABASE_VERSION
 import app.tuloka.data.repository.FolderOwnershipRepair
 import app.tuloka.desktop.di.desktopModule
 import app.tuloka.desktop.integration.WindowsExplorerMenu
 import app.tuloka.desktop.resources.Res as DesktopRes
 import app.tuloka.desktop.resources.app_already_running
+import app.tuloka.desktop.resources.database_newer_version
 import app.tuloka.desktop.resources.tray_back_up_now
 import app.tuloka.desktop.resources.tray_open
 import app.tuloka.desktop.resources.tray_quit
@@ -184,6 +187,30 @@ fun main(args: Array<String>) {
                 runBlocking { getString(DesktopRes.string.app_already_running) },
                 runBlocking { getString(SharedRes.string.app_name) },
                 JOptionPane.INFORMATION_MESSAGE
+            )
+        }
+        exitProcess(0)
+    }
+    // A database written by a newer build cannot be opened by this one: Room would fail inside a
+    // worker with an opaque IllegalStateException. Tell the user before anything touches the data.
+    val databaseVersion = DatabaseFileVersion.read(File(storagePaths.filesDir, "tuloka.db"))
+    if (DatabaseFileVersion.isNewerThanApp(databaseVersion)) {
+        if ("--rate-test" in args) {
+            writeProbeResult(
+                "probe: database version $databaseVersion is newer than this build ($TULOKA_DATABASE_VERSION)"
+            )
+        } else {
+            JOptionPane.showMessageDialog(
+                null,
+                runBlocking {
+                    getString(
+                        DesktopRes.string.database_newer_version,
+                        databaseVersion ?: 0,
+                        TULOKA_DATABASE_VERSION
+                    )
+                },
+                runBlocking { getString(SharedRes.string.app_name) },
+                JOptionPane.WARNING_MESSAGE
             )
         }
         exitProcess(0)
